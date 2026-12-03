@@ -49,7 +49,7 @@ Cross them and you get four postures.
 | **I can judge the work** | **Investigator.** Owns the call, and uses judgment, either their own or borrowed on purpose. | **Abdicator.** Could judge, or could learn to, but says "that's an engineering call." |
 | **I cannot judge the work** | **Bluffer.** Overrides with confidence they did not earn. | **Relay.** Passes messages in both directions. |
 
-The **Relay** carries the engineer's "done" to the stakeholder and the stakeholder's date back to the engineer. This is what Dan Davies, in *The Unaccountability Machine* (2024), calls an accountability sink. A sink is a structure that absorbs responsibility so that no one holding the decision can be held to account. When something breaks, the Relay is the person standing nearest, so they absorb the blame. They never held the judgment. They carry the cost of a decision they did not make.
+The **Relay** carries the engineer's "done" to the stakeholder and the stakeholder's date back to the engineer. This is what Dan Davies, in *The Unaccountability Machine* (2024), calls an accountability sink.[^1] A sink is a structure that absorbs responsibility so that no one holding the decision can be held to account. When something breaks, the Relay is the person standing nearest, so they absorb the blame. They never held the judgment. They carry the cost of a decision they did not make.
 
 The **Bluffer** is the posture TPMs fear. It is the TPM who has read two blog posts and now tells the team how to fix the bug. Here is the part that took me a while to see: **the fear of becoming a Bluffer is what pushes many TPMs into becoming a Relay.** If you have watched a manager bluff, and you do not want to be that person, the safe-looking move is to say nothing about risk at all. Staying out of the technical conversation feels like humility. In practice it does not move you away from the Bluffer's box. It moves you sideways, into the Relay's.
 
@@ -61,7 +61,7 @@ Here is a small exercise. Think about your last crunch. Which box were you in at
 
 ## Your status report is a market for lemons
 
-In 1970, George Akerlof published "The Market for 'Lemons'" in the *Quarterly Journal of Economics*. The paper uses used cars, but the mechanism applies to any case where one side cannot see quality. Here it is step by step, using a hypothetical.
+In 1970, George Akerlof published "The Market for 'Lemons'" in the *Quarterly Journal of Economics*.[^2] The paper uses used cars, but the mechanism applies to any case where one side cannot see quality. Here it is step by step, using a hypothetical.
 
 Imagine a team where good work takes a bit more time than fast work. Good work means checking the unusual cases and writing a test that would catch a regression. Fast work covers the main path and moves on. Call them careful and quick.
 
@@ -101,7 +101,7 @@ The result has a name: **watermelon reporting**. Green on the outside, red on th
 
 ## Confidence is a cue, not evidence
 
-In the early 1900s, a horse called Clever Hans became famous in Germany for apparently doing arithmetic. Asked to add two numbers, he would tap out the answer with his hoof. Crowds were convinced, and a commission in 1904 found no trickery. The psychologist Oskar Pfungst then tested the horse carefully, publishing his findings in 1907, and found something odd. Hans got the right answer only when the questioner knew it, and only when Hans could see the questioner. The horse was not doing arithmetic. He was reading small, unconscious movements in the questioner's posture and head as the count approached the right number. When the tension released, he stopped tapping.
+In the early 1900s, a horse called Clever Hans became famous in Germany for apparently doing arithmetic. Asked to add two numbers, he would tap out the answer with his hoof. Crowds were convinced, and a commission in 1904 found no trickery. The psychologist Oskar Pfungst then tested the horse carefully, publishing his findings in 1907, and found something odd. Hans got the right answer only when the questioner knew it, and only when Hans could see the questioner. The horse was not doing arithmetic. He was reading small, unconscious movements in the questioner's posture and head as the count approached the right number. When the tension released, he stopped tapping.[^3]
 
 The horse was not a fraud, and neither were the questioners.
 
@@ -129,9 +129,9 @@ Now compare the two versions of "I'm not technical" on that day. The honest gap 
 
 That is the trap in one line: **the deadline makes the dodge free at the exact moment the risk is highest.** And once you take that deal, it gets harder to stop taking it.
 
-Part of the reason is that skills you do not use decay. In 1983, Lisanne Bainbridge published "Ironies of Automation." Her argument concerned operators of automated plants. When a system runs itself and the human only monitors it, the human loses practice. Then the rare crisis comes, the automation fails, and the operator must step in. This is exactly the situation where the operator needs the skill, and exactly when they have the least of it. A TPM who always relays is that operator. The crunch is the crisis, and it is the moment you are least practiced.
+Part of the reason is that skills you do not use decay. In 1983, Lisanne Bainbridge published "Ironies of Automation."[^4] Her argument concerned operators of automated plants. When a system runs itself and the human only monitors it, the human loses practice. Then the rare crisis comes, the automation fails, and the operator must step in. This is exactly the situation where the operator needs the skill, and exactly when they have the least of it. A TPM who always relays is that operator. The crunch is the crisis, and it is the moment you are least practiced.
 
-Another part is that the quick fix eats the real fix. Peter Senge's *The Fifth Discipline* (1990) describes a pattern called **shifting the burden**. A quick fix relieves a symptom. The quick fix also weakens the fundamental fix, so the problem returns, and you reach for the quick fix again. Applied to the TPM:
+Another part is that the quick fix eats the real fix. Peter Senge's *The Fifth Discipline* (1990) describes a pattern called **shifting the burden**.[^5] A quick fix relieves a symptom. The quick fix also weakens the fundamental fix, so the problem returns, and you reach for the quick fix again. Applied to the TPM:
 
 ```text
 deadline pressure
@@ -158,7 +158,7 @@ Every crunch picks the quick fix, so every crunch leaves you as dependent as the
 
 The last part is that each accepted "cleanup" makes the next one normal. Safety researchers call this **normalization of deviance**: small departures from the standard are accepted one at a time, each acceptance becomes a precedent, and a warning sign slowly becomes ordinary. No single decision feels like the big one. For a TPM, the version is quiet. A "done, just needs some cleanup" passes once and nothing bad happens. The next one passes more easily. The standard moved, and nobody decided to move it.
 
-I do not want to argue for perfection, though. Sometimes mediocre is right. Herbert Simon gave this a name, **satisficing**, in a 1956 paper: accepting an option that is good enough, instead of searching for the best. Real constraints make this rational. Sometimes the cost of delay exceeds the cost of the flaw. Shipping something mediocre on purpose can be exactly the right call.
+I do not want to argue for perfection, though. Sometimes mediocre is right. Herbert Simon gave this a name, **satisficing**, in a 1956 paper: accepting an option that is good enough, instead of searching for the best.[^6] Real constraints make this rational. Sometimes the cost of delay exceeds the cost of the flaw. Shipping something mediocre on purpose can be exactly the right call.
 
 So how do you tell deliberate satisficing from drift? Use this test:
 
@@ -234,7 +234,7 @@ Then ask Level 4: "Show me that case." The finished ticket has a test or a scree
 A few more habits fit inside a crunch. None of them needs a free week.
 
 - **Demo over status.** "Show me the awkward case" beats a status field, and a demo is hard to give when the work is not finished. This is inspection from the lemons market.
-- **A short pre-mortem.** This is Gary Klein's idea. The team imagines the project has failed, then writes down why. Imagining failure as a fact gives people permission to say what they were already worried about. You can run a compact version in fifteen minutes, which fits inside a crunch where a full design review would not.
+- **A short pre-mortem.** This is Gary Klein's idea.[^7] The team imagines the project has failed, then writes down why. Imagining failure as a fact gives people permission to say what they were already worried about. You can run a compact version in fifteen minutes, which fits inside a crunch where a full design review would not.
 - **One trusted reviewer, named before the crunch.** Choose the person whose technical read you trust, and agree you can ask them for ten minutes. Asking a stranger for help at the worst moment is much harder than asking a known person at a calm one.
 - **The written acceptance note.** When you accept mediocre work deliberately, write it down: what was accepted, what it costs, who decided, when you will revisit it. One line in the program notes is enough. This is your warranty, and it is also the satisficing test, made into a habit.
 
@@ -253,11 +253,11 @@ A ladder of questions and a list of phrases can be misused. A TPM who learns the
 
 So here are the limits.
 
-**Verify in proportion to risk, not to every task.** Climb the ladder where the blast radius is high: irreversible changes, customer-facing data, launch-critical paths. Let routine work run on trust. Andy Grove's idea of task-relevant maturity, from *High Output Management* (1983), is the model. How closely you engage depends on a person's experience with this specific task, not on their general competence or seniority. A senior engineer on unfamiliar ground and a junior engineer on familiar ground call for different check-ins.
+**Verify in proportion to risk, not to every task.** Climb the ladder where the blast radius is high: irreversible changes, customer-facing data, launch-critical paths. Let routine work run on trust. Andy Grove's idea of task-relevant maturity, from *High Output Management* (1983), is the model.[^8] How closely you engage depends on a person's experience with this specific task, not on their general competence or seniority. A senior engineer on unfamiliar ground and a junior engineer on familiar ground call for different check-ins.
 
 **Align on intent, then step back.** Agree on the intent, the constraints, and what "done" means, then leave the "how" to the team. Most of the ladder works best before the work, when you define done together. Used afterward, it becomes an audit.
 
-**Question the system, not the person.** "What breaks first?" is about the system. "Are you sure?" is about the person. The first comes from curiosity and shared ownership of risk. The second sounds like doubt. Engineers often want someone to ask the first kind, because a Level 3 question gives them permission to raise a worry they had been sitting on. This is what Amy Edmondson's work on psychological safety is about: people raise concerns when the team makes it safe to do so. It is also why the pre-mortem works.
+**Question the system, not the person.** "What breaks first?" is about the system. "Are you sure?" is about the person. The first comes from curiosity and shared ownership of risk. The second sounds like doubt. Engineers often want someone to ask the first kind, because a Level 3 question gives them permission to raise a worry they had been sitting on. This is what Amy Edmondson's work on psychological safety is about: people raise concerns when the team makes it safe to do so.[^9] It is also why the pre-mortem works.
 
 **Trust is not the absence of questions.** Compare two versions of the same question:
 
@@ -299,14 +299,22 @@ My job is not to know everything. My job is to own the risk picture, and I canno
 
 So, back to Thursday. Two tickets, both done. You have five minutes. Remember one question: **what could still go wrong?**
 
-## Further reading
+## Source notes
 
-- George A. Akerlof, "The Market for 'Lemons': Quality Uncertainty and the Market Mechanism," *Quarterly Journal of Economics* 84, no. 3 (1970).
-- Oskar Pfungst, *Clever Hans (The Horse of Mr. von Osten)*, German edition 1907, English translation 1911.
-- Lisanne Bainbridge, "Ironies of Automation," *Automatica* 19, no. 6 (1983).
-- Peter M. Senge, *The Fifth Discipline* (1990). See the "shifting the burden" archetype.
-- Herbert A. Simon, "Rational Choice and the Structure of the Environment," *Psychological Review* 63, no. 2 (1956).
-- Dan Davies, *The Unaccountability Machine* (2024).
-- Andrew S. Grove, *High Output Management* (1983). See "task-relevant maturity."
-- Gary Klein, "Performing a Project Premortem," *Harvard Business Review* (September 2007).
-- Amy Edmondson, "Psychological Safety and Learning Behavior in Work Teams," *Administrative Science Quarterly* 44, no. 2 (1999).
+[^1]: Dan Davies, *The Unaccountability Machine* (2024).
+
+[^2]: George A. Akerlof, "The Market for 'Lemons': Quality Uncertainty and the Market Mechanism," *Quarterly Journal of Economics* 84, no. 3 (1970).
+
+[^3]: Oskar Pfungst, *Clever Hans (The Horse of Mr. von Osten)*, German edition 1907, English translation 1911.
+
+[^4]: Lisanne Bainbridge, "Ironies of Automation," *Automatica* 19, no. 6 (1983).
+
+[^5]: Peter M. Senge, *The Fifth Discipline* (1990). See the "shifting the burden" archetype.
+
+[^6]: Herbert A. Simon, "Rational Choice and the Structure of the Environment," *Psychological Review* 63, no. 2 (1956).
+
+[^7]: Gary Klein, "Performing a Project Premortem," *Harvard Business Review* (September 2007).
+
+[^8]: Andrew S. Grove, *High Output Management* (1983). See "task-relevant maturity."
+
+[^9]: Amy Edmondson, "Psychological Safety and Learning Behavior in Work Teams," *Administrative Science Quarterly* 44, no. 2 (1999).

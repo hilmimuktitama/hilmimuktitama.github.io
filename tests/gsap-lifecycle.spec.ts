@@ -53,7 +53,7 @@ test('system motion preference settles the sculpture and removes decorative trig
   await expect.poll(() => triggers(page)).toBe(0);
   expect(await page.evaluate(() => (window as any).__commonGround.score.time())).toBe(10);
   await expect(page.locator('[data-title-reveal]')).toHaveCount(3);
-  await expect(page.locator('[data-note]')).toHaveCount(12);
+  await expect(page.locator('[data-note]')).toHaveCount(13);
 });
 
 test('keyboard mode settles decorative movement and leaves content usable', async ({ page }) => {

@@ -6,7 +6,7 @@ const noteLabel = (count: number) => `${count} ${count === 1 ? 'note' : 'notes'}
 test('approved identity, collection content and production-only chrome', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('h1')).toHaveText('Good work happens between.');
-  await expect(page.locator('[data-note]')).toHaveCount(12);
+  await expect(page.locator('[data-note]')).toHaveCount(13);
   await expect(page.locator('details.work-entry')).toHaveCount(4);
   await expect(page.locator('.sculpture')).toHaveCount(3);
   await expect(page.locator('[data-ground-controls], [data-film], [data-assemble], [data-ground-scrub]')).toHaveCount(0);
@@ -43,7 +43,7 @@ test('mobile layouts expose every entry without horizontal overflow', async ({ p
   for(const width of [320,390,768,1440]) {
     await page.setViewportSize({width,height:1000});await page.goto('/');
     expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBe(0);
-    await expect(page.locator('[data-note]')).toHaveCount(12);
+    await expect(page.locator('[data-note]')).toHaveCount(13);
     await expect(page.locator('details.work-entry')).toHaveCount(4);
     expect(await page.locator('img').evaluateAll((els:HTMLImageElement[])=>els.filter(e=>!e.loading||e.loading!=='lazy').every(e=>e.complete&&e.naturalWidth>0))).toBe(true);
   }
@@ -65,7 +65,7 @@ test('no JavaScript retains content, links, sculpture and native accordions', as
   const context=await browser.newContext({javaScriptEnabled:false,baseURL,viewport:{width:390,height:844}});
   const page=await context.newPage();await page.goto('/');
   await expect(page.locator('h1')).toBeVisible();
-  await expect(page.locator('[data-note]:visible')).toHaveCount(12);
+  await expect(page.locator('[data-note]:visible')).toHaveCount(13);
   await expect(page.locator('[data-ground-controls]')).toHaveCount(0);
   await expect(page.locator('[data-writing-filters]')).toBeHidden();
   const detail=page.locator('details.work-entry').nth(1);await detail.locator('summary').click();await expect(detail).toHaveAttribute('open','');
@@ -75,7 +75,7 @@ test('no JavaScript retains content, links, sculpture and native accordions', as
 
 test('writing filter click records the topic in the URL and updates aria-pressed', async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('[data-writing-count]')).toHaveText('12 notes');
+  await expect(page.locator('[data-writing-count]')).toHaveText('13 notes');
   await page.locator('[data-filter="ai"]').click();
   await expect(page).toHaveURL(/\?topic=ai$/);
   await expect(page.locator('[data-filter="ai"]')).toHaveAttribute('aria-pressed', 'true');
@@ -90,8 +90,8 @@ test('writing filter applies a valid topic from the URL on load', async ({ page 
   await page.goto('/?topic=teams');
   await expect(page.locator('[data-filter="teams"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('[data-filter="all"]')).toHaveAttribute('aria-pressed', 'false');
-  await expect(page.locator('[data-note]:visible')).toHaveCount(8);
-  await expect(page.locator('[data-writing-count]')).toHaveText('8 notes');
+  await expect(page.locator('[data-note]:visible')).toHaveCount(9);
+  await expect(page.locator('[data-writing-count]')).toHaveText('9 notes');
 });
 
 test('writing filter selection survives article navigation and Back', async ({ page }) => {
@@ -121,16 +121,16 @@ test('Everything clears the topic param and keeps other URL parts', async ({ pag
   expect(url.searchParams.get('topic')).toBeNull();
   expect(url.searchParams.get('ref')).toBe('newsletter');
   expect(url.hash).toBe('#writing');
-  await expect(page.locator('[data-note]:visible')).toHaveCount(12);
-  await expect(page.locator('[data-writing-count]')).toHaveText('12 notes');
+  await expect(page.locator('[data-note]:visible')).toHaveCount(13);
+  await expect(page.locator('[data-writing-count]')).toHaveText('13 notes');
 });
 
 test('unknown topic falls back to Everything', async ({ page }) => {
   await page.goto('/?topic=xyz');
   await expect(page.locator('[data-filter="all"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('[data-filter="ai"]')).toHaveAttribute('aria-pressed', 'false');
-  await expect(page.locator('[data-note]:visible')).toHaveCount(12);
-  await expect(page.locator('[data-writing-count]')).toHaveText('12 notes');
+  await expect(page.locator('[data-note]:visible')).toHaveCount(13);
+  await expect(page.locator('[data-writing-count]')).toHaveText('13 notes');
   await expect(page.locator('[data-writing-empty]')).toBeHidden();
 });
 

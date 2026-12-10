@@ -18,9 +18,12 @@ export function detectInitialTheme(): ThemeName {
 
 export function detectInitialFontStep(): number {
   try {
-    const savedStep = Number(localStorage.getItem("campus-font-step"));
-    if (Number.isInteger(savedStep) && savedStep >= 0 && savedStep < FONT_STEPS.length) {
-      return savedStep;
+    const raw = localStorage.getItem("campus-font-step");
+    if (raw !== null) {
+      const savedStep = Number(raw);
+      if (Number.isInteger(savedStep) && savedStep >= 0 && savedStep < FONT_STEPS.length) {
+        return savedStep;
+      }
     }
   } catch {
     // Ignore storage access errors in private contexts.

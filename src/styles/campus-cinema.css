@@ -157,8 +157,8 @@ body.campus-cinema-home .ground-footer {
 }
 
 .essay-reader-inner {
-  width: min(68ch, calc(100vw - 120px));
-  margin: 0 auto 0 clamp(32px, 11vw, 180px);
+  width: min(calc(var(--reader-font-size) * 38), calc(100vw - 140px));
+  margin: 0 auto;
   padding: 96px 0 180px 0;
   transform-origin: center top;
   will-change: transform;
@@ -672,7 +672,7 @@ body.no-webgl #stage-wrap {
 
 body.no-webgl .campus-sr-only {
   position: static !important;
-  width: min(68ch, calc(100vw - 48px)) !important;
+  width: min(760px, calc(100vw - 48px)) !important;
   height: auto !important;
   overflow: visible !important;
   clip: auto !important;
@@ -680,6 +680,27 @@ body.no-webgl .campus-sr-only {
   margin: 0 auto;
   padding: 96px 0 120px 0;
   color: var(--cinema-ink-primary);
+}
+
+body.no-webgl .campus-sr-only nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin: 20px 0 28px;
+}
+
+body.no-webgl .campus-sr-only ul {
+  margin: 0 0 24px;
+  padding-left: 20px;
+}
+
+body.no-webgl .campus-sr-only li {
+  margin-bottom: 8px;
+}
+
+body.no-webgl .campus-sr-only li a + a {
+  margin-left: 12px;
+  opacity: 0.72;
 }
 
 @media (max-width: 767px) {

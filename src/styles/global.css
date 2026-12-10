@@ -26,7 +26,7 @@
   --focus: #293dc3;
   --page-max: 1280px;
   --content-max: 1280px;
-  --reading-max: 720px;
+  --reading-max: 800px;
   --gutter: 4.5%;
   --speed: 160ms;
   font-family: Hanken, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -236,17 +236,17 @@ img { display: block; max-width: 100%; height: auto; }
 .work-entry-actions { display: flex; flex-wrap: wrap; gap: 12px 28px; margin-top: 12px; font-size: 13px; align-items: center; }
 .work-entry-actions .external-link { text-decoration: underline; }
 
-.writing-detail-page, .reading-page { --content-max: 1180px; }
-.writing-detail-header, .reading-header { max-width: 970px; }
+.writing-detail-page, .reading-page { --content-max: 1036px; }
+.writing-detail-header, .reading-header { max-width: 100%; }
 .writing-detail-nav, .reading-header-top { display: flex; align-items: baseline; margin-bottom: 20px; font-size: 13px; }
 
 .writing-detail-label, .reading-header > .eyebrow { margin-block: 0 20px; }
 .writing-detail-label > span { padding-inline: 0.6rem; }
-.writing-detail-header h1, .reading-header h1 { max-width: 56rem; font-size: clamp(40px, 4.8vw, 64px); line-height: 1.06; }
-.writing-detail-lede, .reading-header .lede { max-width: 44rem; margin-top: 24px; font: 400 21px/1.5 Newsreader, Georgia, serif; color: var(--ink-soft); }
+.writing-detail-header h1, .reading-header h1 { max-width: 100%; font-size: clamp(40px, 4.8vw, 64px); line-height: 1.06; }
+.writing-detail-lede, .reading-header .lede { max-width: 50rem; margin-top: 24px; font: 400 21px/1.5 Newsreader, Georgia, serif; color: var(--ink-soft); }
 .reading-meta { margin-top: 20px; font-size: 11px; }
 .project-detail-links { margin-top: 16px; font-size: 13px; }
-.writing-detail-layout, .reading-layout { display: grid; grid-template-columns: 180px minmax(0, var(--reading-max)); gap: 48px; margin-top: 36px; padding-top: 28px; border-top: 1px solid var(--rule); }
+.writing-detail-layout, .reading-layout { display: grid; grid-template-columns: 180px minmax(0, var(--reading-max)); gap: 56px; margin-top: 36px; padding-top: 28px; border-top: 1px solid var(--rule); }
 .writing-detail-layout:not(.has-reading-outline), .reading-layout:not(.has-reading-outline) { grid-template-columns: minmax(0, var(--reading-max)); }
 .writing-detail-aside, .reading-aside { color: var(--muted); font-size: 0.9rem; }
 .writing-detail-aside > p + p, .reading-aside > p + p { margin-top: 0.85rem; }
@@ -289,13 +289,21 @@ img { display: block; max-width: 100%; height: auto; }
 .prose hr { margin: 3rem 0; border: 0; border-top: 1px solid var(--rule); }
 .prose .footnotes { margin-top: 4rem; padding-top: 1rem; border-top: 1px solid var(--rule); font-size: 0.875rem; line-height: 1.7; color: var(--ink-soft); }
 .prose .footnotes li { scroll-margin-top: 2rem; }
+.prose .footnotes .data-footnote-backref,
+.prose a[data-footnote-backref] {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-emoji: text;
+  text-decoration: none;
+  white-space: nowrap;
+  margin-left: 0.35em;
+}
 .prose sup { line-height: 0; font-size: 0.7em; }
 .prose [id] { scroll-margin-top: 2rem; }
 .project-glance { padding-bottom: 2.5rem; margin-bottom: 3rem; border-bottom: 1px solid var(--rule); }
 .prose .project-glance h2 { margin-top: 0; }
 .project-glance dt { margin-top: 1.4rem; font-size: 0.85rem; font-weight: 650; color: var(--accent); }
 .project-glance dd { margin-top: 0.25rem; }
-.writing-detail-footer { max-width: var(--reading-max); margin: 48px 0 0 228px; padding-top: 24px; border-top: 1px solid var(--rule); }
+.writing-detail-footer { max-width: var(--reading-max); margin: 48px 0 0 236px; padding-top: 24px; border-top: 1px solid var(--rule); }
 .writing-detail-layout:not(.has-reading-outline) + .writing-detail-footer { margin-left: 0; }
 .writing-detail-next { display: flex; justify-content: space-between; gap: 2rem; margin-block: 1rem 1.5rem; font-size: clamp(1.5rem, 2.5vw, 2.25rem); line-height: 1.25; letter-spacing: -0.03em; }
 .writing-detail-next .ph { padding-top: 0.15rem; color: var(--accent); }

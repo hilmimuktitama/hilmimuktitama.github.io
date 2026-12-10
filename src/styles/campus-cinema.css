@@ -302,12 +302,6 @@ body.campus-cinema-home .ground-footer {
   gap: 28px;
 }
 
-.essay-standalone-link {
-  font-size: 12px;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  align-self: flex-start;
-}
 
 .essay-jump-group {
   display: flex;

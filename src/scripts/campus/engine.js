@@ -710,16 +710,9 @@ export function bootCampusFloor() {
     }
     inner.appendChild(bodyEl);
 
-    // Footer with standalone article link + Next/Newer essay jumps
+    // Footer with Next/Newer article jumps
     const footer = document.createElement("footer");
     footer.className = "essay-footer";
-
-    const standaloneBtn = document.createElement("button");
-    standaloneBtn.type = "button";
-    standaloneBtn.className = "plain-btn font-mono-quiet essay-standalone-link";
-    standaloneBtn.textContent = "Open standalone article page ↗";
-    standaloneBtn.addEventListener("click", () => openLink(essay.url || "/articles/", IS_STANDALONE_PREVIEW));
-    footer.appendChild(standaloneBtn);
 
     const currIdx = ESSAYS.findIndex((item) => item.id === essay.id);
     const prevEssay = currIdx > 0 ? ESSAYS[currIdx - 1] : null;

@@ -196,9 +196,8 @@ test.describe("campus home", () => {
 
     await page.goto(`/#essay/${essay.slug}`, { waitUntil: "networkidle" });
     await expect(reader).toHaveClass(/is-active/);
-    const standaloneLink = reader.getByRole("button", { name: /Open standalone article page/i });
-    await expect(standaloneLink).toBeVisible();
-    await Promise.all([page.waitForURL(new RegExp(`/articles/${essay.slug}/$`)), standaloneLink.click()]);
+    await expect(reader.getByRole("button", { name: /Open standalone article page/i })).toHaveCount(0);
+    await page.goto(`/articles/${essay.slug}/`, { waitUntil: "networkidle" });
     await expect(page.locator("main h1")).toHaveText(essay.title);
 
     expectNoRuntimeErrors(errors, "essay reader");

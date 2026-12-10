@@ -12,7 +12,8 @@
     "test:e2e:run": "playwright test --project=chromium",
     "test:e2e:update": "npm run build && playwright test --project=chromium --update-snapshots",
     "test:e2e:cross-browser": "npm run build && playwright test --project=firefox --project=webkit --grep-invert screenshot",
-    "verify": "npm run build && npm run verify:site && npm run test:e2e:run"
+    "verify": "npm run build && npm run verify:site && npm run test:e2e:run",
+    "check": "astro check"
   },
   "dependencies": {
     "@astrojs/check": "0.9.10",

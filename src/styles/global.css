@@ -33,6 +33,24 @@
   font-synthesis: none;
 }
 
+:root[data-theme="paper"] {
+  color-scheme: light;
+  --bg: #f6f1e7;
+  --bg-elevated: #fbf8f1;
+  --bg-soft: #ebe3d3;
+  --ink: #1b1a17;
+  --ink-soft: #3a342a;
+  --muted: #665e51;
+  --accent: #1b1a17;
+  --rule: rgba(27, 26, 23, 0.16);
+  --interactive-hover: #e7decb;
+  --primary-button-ink: #f6f1e7;
+  --code-block-bg: #24211c;
+  --code-ink: #f6f1e7;
+  --selection: rgba(27, 26, 23, 0.14);
+  --focus: #1b1a17;
+}
+
 :root[data-theme="dark"] {
   color-scheme: dark;
   --bg: #202b73;

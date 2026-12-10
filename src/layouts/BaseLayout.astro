@@ -22,6 +22,7 @@ interface Props {
   tags?: string[];
   structuredData?: Record<string, unknown> | Record<string, unknown>[];
   immersive?: boolean;
+  bodyClass?: string;
 }
 
 const {
@@ -35,7 +36,8 @@ const {
   modifiedTime,
   tags = [],
   structuredData,
-  immersive = false
+  immersive = false,
+  bodyClass
 } = Astro.props;
 
 const pageTitle = title === "Hilmi Muktitama" ? title : `${title} | Hilmi Muktitama`;
@@ -69,10 +71,11 @@ const structuredDataJson = structuredData
   <head>
     <meta charset="UTF-8" />
     <meta name="description" content={description} />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="generator" content={Astro.generator} />
     <link rel="canonical" href={canonicalUrl} />
     <link rel="icon" href={withBase("/favicon.svg")} type="image/svg+xml" />
+    <link rel="alternate" type="application/rss+xml" title="Hilmi Muktitama" href={withBase("/rss.xml")} />
     <meta property="og:type" content={ogType} />
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />
@@ -90,7 +93,7 @@ const structuredDataJson = structuredData
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={shareImageUrl} />
     <meta name="twitter:image:alt" content={ogImageAlt ?? pageTitle} />
-    <meta name="theme-color" content={lightThemeColor} data-light={lightThemeColor} data-dark="#202b73" />
+    <meta name="theme-color" content={lightThemeColor} data-paper="#f6f1e7" data-light={lightThemeColor} data-dark="#202b73" />
     <script is:inline>
       (() => {
         const themeKey = "theme";
@@ -99,9 +102,14 @@ const structuredDataJson = structuredData
           window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 
         try {
+          const surface = localStorage.getItem("campus-surface");
           const storedTheme = localStorage.getItem(themeKey);
-          root.dataset.theme =
-            storedTheme === "dark" || storedTheme === "light" ? storedTheme : systemTheme();
+          if (surface === "paper" || surface === "dark" || surface === "light") {
+            root.dataset.theme = surface;
+          } else {
+            root.dataset.theme =
+              storedTheme === "dark" || storedTheme === "light" ? storedTheme : systemTheme();
+          }
         } catch {
           root.dataset.theme = systemTheme();
         }
@@ -111,9 +119,10 @@ const structuredDataJson = structuredData
     </script>
     <title>{pageTitle}</title>
     <SiteMotion />
+    <slot name="head" />
     {structuredDataJson && <script is:inline type="application/ld+json" set:html={structuredDataJson} />}
   </head>
-  <body class:list={["common-ground", { "ground-home": immersive }]}>
+  <body class:list={["common-ground", { "ground-home": immersive }, bodyClass]}>
     <div class="site-shell">
       <a class="skip-link" href="#main-content">Skip to main content</a>
       <GroundHeader />
@@ -130,6 +139,8 @@ const structuredDataJson = structuredData
 
           const getStoredTheme = () => {
             try {
+              const surface = localStorage.getItem("campus-surface");
+              if (["paper", "light", "dark"].includes(surface)) return surface;
               const storedTheme = localStorage.getItem(themeKey);
               return storedTheme === "dark" || storedTheme === "light" ? storedTheme : null;
             } catch {
@@ -155,6 +166,7 @@ const structuredDataJson = structuredData
             requestedTheme = requestedTheme === "dark" ? "light" : "dark";
             explicitTheme = requestedTheme;
             try {
+              localStorage.setItem("campus-surface", requestedTheme);
               localStorage.setItem(themeKey, requestedTheme);
             } catch { /* The selected theme still works when storage is unavailable. */ }
 
@@ -197,7 +209,7 @@ const structuredDataJson = structuredData
 
           window.addEventListener("storage", (event) => {
             try {
-              if (event.key !== themeKey || event.storageArea !== localStorage) return;
+              if ((event.key !== themeKey && event.key !== "campus-surface") || event.storageArea !== localStorage) return;
             } catch {
               return;
             }

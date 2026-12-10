@@ -485,12 +485,9 @@ const css = existsSync(cssDir) ? readdirSync(cssDir).filter((file) => file.endsW
 const baseLayoutSource = read("src/layouts/BaseLayout.astro") + read("src/components/ground/GroundHeader.astro");
 const globalCssSource = read("src/styles/global.css");
 const seniorTpm = read("src/content/resume/mekari-senior-technical-program-manager.md");
-const projectTruth = read("src/content/projects/program-truth.md");
-const programTruthPage = pageByRoute.get("/work/program-truth/")?.html ?? "";
-const programTruthText = textFromHtml(programTruthPage);
-const captureTruth = read("src/content/projects/capture-truth.md");
-const timelineTruth = read("src/content/projects/timeline-truth.md");
-const truthTools = read("src/content/projects/truth-tools.md");
+const jiraPeek = read("src/content/projects/herdr-app-jira-peek.md");
+const jiraPeekPage = pageByRoute.get("/work/herdr-app-jira-peek/")?.html ?? "";
+const jiraPeekText = textFromHtml(jiraPeekPage);
 const projectSources = projectRecords.map(({ content }) => content);
 const featuredProjects = projectSources.filter((content) => /^featured:\s*true\s*$/m.test(content));
 
@@ -517,51 +514,9 @@ for (const slug of privateProjectSlugs) {
 for (const urls of [sitemapUrls, alternateSitemapUrls, textSitemapUrls]) {
   check(!urls.some((url) => new URL(url).pathname.endsWith("/404/")), "sitemap excludes 404", urls, "no /404/ URL");
 }
-for (const concept of [
-  "status draft is ready for a person to review",
-  "snapshot gap",
-  "privacy",
-  "quality and health",
-  "OIDC",
-  "exact suite lock",
-  "claim floor",
-  "conservative consistency result",
-  "nested",
-  "locator-only",
-  "portable approval",
-  "synthetic"
-]) {
-  check(truthTools.toLowerCase().includes(concept.toLowerCase()), `Truth Tools should explain ${concept}`);
-}
-for (const concept of [
-  "canonical statusartifact v2 directly",
-  "supplied explicit health assessment",
-  "active signals"
-]) {
-  check(
-    programTruthText.toLowerCase().includes(concept.toLowerCase()),
-    `Program Truth page should render its ownership of ${concept}`
-  );
-}
-for (const concept of ["active claim floor", "conservative consistency result"]) {
-  check(
-    truthTools.toLowerCase().includes(concept.toLowerCase()),
-    `Truth Tools page should explain its ownership of ${concept}`
-  );
-}
-check(projectTruth.includes('language: "JavaScript"'), "Program Truth should declare JavaScript");
-check(
-  !/\b(legacy|retired|umbrella|replaced|deprecated)\b/i.test(truthTools),
-  "Truth Tools should not use retired-product framing"
-);
-check(
-  !/Version 0\.3\.1 is published/i.test(truthTools),
-  "Truth Tools should not retain the stale 0.3.1 published claim"
-);
-check(
-  /The 0\.4\.0 release line adds/i.test(truthTools),
-  "Truth Tools should use 0.4.0 release-line framing"
-);
+check(jiraPeek.includes('language: "JavaScript"'), "Jira Peek should declare JavaScript");
+check(jiraPeek.includes("https://github.com/hilmimuktitama/herdr-app-jira-peek"), "Jira Peek should link to the public repository");
+check(jiraPeekText.toLowerCase().includes("read-only"), "Jira Peek page should explain read-only Jira requests");
 
 check(css.includes(".prose p+p"), "prose paragraphs should have spacing between adjacent paragraphs");
 check(css.includes(".prose ul") && css.includes(".prose ol"), "prose lists should have readable spacing");
@@ -588,109 +543,6 @@ check(
   "senior TPM bullets should not remain lowercase responsibility statements"
 );
 
-for (const [label, content] of [
-  ["Program Truth", projectTruth],
-  ["Capture Truth", captureTruth]
-]) {
-  check(content.includes("## Context"), `${label} should include context`);
-  check(content.includes("## What changed"), `${label} should include what changed`);
-  check(content.includes("## Evidence I can show"), `${label} should include sanitized evidence`);
-}
-
-check(
-  captureTruth.includes("https://github.com/hilmimuktitama/capture-truth"),
-  "Capture Truth should link to the public repository"
-);
-check(
-  captureTruth.includes("evidence_pack"),
-  "Capture Truth should explain the evidence pack artifact"
-);
-for (const boundary of [
-  "pre-review mechanics",
-  "candidate claims remain unreviewed",
-  "does not establish semantic truth",
-  "does not establish semantic source support"
-]) {
-  check(captureTruth.toLowerCase().includes(boundary), `Capture Truth should preserve its ${boundary} boundary`);
-}
-for (const concept of [
-  "normalization",
-  "timestamps",
-  "revisions",
-  "hashes",
-  "locator-only",
-  "unreviewed candidate claims",
-  "derivation",
-  "explicit approval",
-  "portable",
-  "local"
-]) {
-  check(captureTruth.toLowerCase().includes(concept), `Capture Truth should explain ${concept}`);
-}
-for (const concept of ["already-fetched", "no connectors", "no fetching"]) {
-  check(captureTruth.toLowerCase().includes(concept), `Capture Truth should explain ${concept}`);
-}
-for (const excluded of [
-  "does not own gaps",
-  "final conflicts",
-  "health assessment",
-  "timeline validation",
-  "truth determination"
-]) {
-  check(captureTruth.toLowerCase().includes(excluded), `Capture Truth should disclaim ${excluded}`);
-}
-for (const staleClaim of ["validation gaps", "unresolved conflicts"]) {
-  check(!captureTruth.toLowerCase().includes(staleClaim), `Capture Truth should not claim ${staleClaim}`);
-}
-for (const concept of ["parses inputs locally", "locator-only", "no excerpts", "drift", "baseline/current schedule drift"]) {
-  check(timelineTruth.toLowerCase().includes(concept), `Timeline Truth should explain ${concept}`);
-}
-check(
-  !timelineTruth.toLowerCase().includes("planned and observed"),
-  "Timeline Truth should describe baseline/current schedule drift rather than planned-v-observed drift"
-);
-check(
-  !timelineTruth.includes("directly compile a `StatusArtifact`"),
-  "Timeline Truth should not claim direct canonical artifact compilation"
-);
-for (const boundary of ["does not assemble a `StatusArtifact` itself", "did not compute a critical path"]) {
-  check(timelineTruth.toLowerCase().includes(boundary.toLowerCase()), `Timeline Truth should preserve its ${boundary} boundary`);
-}
-for (const concept of ["explicit health assessment", "available Jira and Confluence connectors", "bundles no connectors"]) {
-  check(projectTruth.toLowerCase().includes(concept.toLowerCase()), `Program Truth should explain ${concept}`);
-}
-check(
-  projectTruth.toLowerCase().includes("does not perform deterministic validation itself"),
-  "Program Truth should disclaim deterministic validation"
-);
-check(
-  !projectTruth.toLowerCase().includes("proves truth"),
-  "Program Truth should not overstate truth determination"
-);
-check(
-  captureTruth.includes("Explicit approval is required for\ncandidate text in `portable-summary`."),
-  "Capture Truth should require explicit approval for candidate text in portable-summary"
-);
-check(
-  captureTruth.includes("An `internal-evidence-pack` can contain unreviewed\nstructured and metadata candidates"),
-  "Capture Truth should allow unreviewed structured and metadata candidates in internal-evidence-pack"
-);
-check(
-  captureTruth.includes("but it is not a guarantee of portable safety"),
-  "Capture Truth should not present internal-evidence-pack as a guarantee of portable safety"
-);
-check(
-  captureTruth.includes("Raw and mixed representations remain excluded from portable output"),
-  "Capture Truth should exclude raw and mixed representations from portable output"
-);
-check(
-  captureTruth.includes("`raw-local` is local-only"),
-  "Capture Truth should keep raw-local local-only"
-);
-check(
-  !captureTruth.toLowerCase().includes("all portable output requires approval"),
-  "Capture Truth should not use generic all-portable-output approval wording"
-);
 check(sitemapUrls.every((url) => url.startsWith(`${siteOrigin}/`)), "sitemap URLs use the canonical site origin");
 check(alternateSitemapUrls.every((url) => url.startsWith(`${siteOrigin}/`)), "alternate sitemap URLs use the canonical site origin");
 check(textSitemapUrls.every((url) => url.startsWith(`${siteOrigin}/`)), "text sitemap URLs use the canonical site origin");
@@ -723,21 +575,10 @@ check(!publicHtml.includes("work I can talk about"), "public build excludes casu
 check(!publicHtml.includes("AI-assisted workflows"), "public build excludes broad AI-positioning filler copy");
 check(!publicHtml.includes("Additional work samples are available on request"), "public build excludes generic work-sample availability filler copy");
 check(!publicHtml.includes("Platform Readiness Program"), "public build excludes private Platform Readiness case note");
-check(publicHtml.includes("Capture Truth"), "public build renders Capture Truth project content");
-check(publicHtml.includes("Truth Tools"), "public build renders the Truth Tools experiment");
+check(publicHtml.includes("Jira Peek for Herdr"), "public build renders Jira Peek for Herdr project content");
 check(featuredProjects.length === 1, "exactly one project is featured");
-check(featuredProjects[0]?.includes('title: "Truth Tools"'), "Truth Tools is the sole featured project");
-for (const section of ["## Problem", "## What I changed", "## How the pieces fit", "## A few choices I made", "## Limits", "## What I practised", "## Links"]) {
-  check(truthTools.includes(section), `Truth Tools includes ${section}`);
-}
-for (const link of ["https://github.com/hilmimuktitama/truth-tools", "https://hilmimuktitama.github.io/truth-tools/", "https://github.com/hilmimuktitama/capture-truth", "https://github.com/hilmimuktitama/timeline-truth", "https://github.com/hilmimuktitama/program-truth", "/work/truth-tools/"]) {
-  check(truthTools.includes(link), `Truth Tools includes the correct link ${link}`);
-}
-for (const concept of ["snapshot gap", "privacy", "quality and health", "OIDC", "exact suite lock", "synthetic"]) {
-  check(truthTools.toLowerCase().includes(concept.toLowerCase()), `Truth Tools explains ${concept}`);
-}
-check(projectTruth.includes('language: "JavaScript"'), "Program Truth declares JavaScript");
-check(!/\b(legacy|retired|umbrella|replaced|deprecated)\b/i.test(truthTools), "Truth Tools does not use retired-product framing");
+check(featuredProjects[0]?.includes('title: "Jira Peek for Herdr"'), "Jira Peek for Herdr is the sole featured project");
+check(jiraPeek.includes("https://github.com/hilmimuktitama/herdr-app-jira-peek"), "Jira Peek includes the public repository link");
 check(css.includes(".prose p+p"), "prose paragraphs have spacing between adjacent paragraphs");
 check(css.includes(".prose ul") && css.includes(".prose ol"), "prose lists have readable spacing");
 check(css.includes(".prose blockquote"), "prose supports styled blockquotes");
@@ -758,13 +599,7 @@ check(!publicHtml.includes("article-callout"), "article content does not depend 
 check(!publicHtml.includes("article-pullquote"), "article content does not depend on custom pullquote classes");
 check(/quarterly/i.test(seniorTpm), "senior TPM resume bullets include scope evidence");
 check(!seniorTpm.includes("  - lead planning"), "senior TPM bullets are not lowercase responsibility statements");
-for (const [label, content] of [["Program Truth", projectTruth], ["Capture Truth", captureTruth]]) {
-  check(content.includes("## Context"), `${label} includes context`);
-  check(content.includes("## What changed"), `${label} includes what changed`);
-  check(content.includes("## Evidence I can show"), `${label} includes sanitized evidence`);
-}
-check(captureTruth.includes("https://github.com/hilmimuktitama/capture-truth"), "Capture Truth links to the public repository");
-check(captureTruth.includes("evidence_pack"), "Capture Truth explains the evidence pack artifact");
+
 
 if (failures.length > 0) {
   console.error("Site verification failed:");

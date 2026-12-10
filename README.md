@@ -2,7 +2,7 @@
 
 Public source for a static Astro profile site.
 
-Requires Node.js 22.19 or newer. CI uses the latest Node.js 22 patch release.
+Requires Node.js 22.23.4 or newer. CI uses the latest Node.js 22 patch release.
 
 ## Commands
 
@@ -18,8 +18,8 @@ npm run verify:site
 - Add articles in `src/content/articles/`.
 - Add projects in `src/content/projects/`.
 - Update resume content in `src/content/resume/`.
-- The Common Ground homepage is in `src/pages/index.astro`. Shared components are in `src/components/ground/`, styles in `src/styles/ground*.css`, and the sculpture assets and GSAP runtime in `public/ground/`. The [design direction](docs/design-direction.md) records layout and maintenance choices.
-- The current page loads self-hosted GSAP 3.15.0 and ScrollTrigger. Upstream commit and license details are in `public/vendor/gsap/provenance.json`.
+- The homepage uses a Three.js r128 campus on desktop and an editorial layout below 768px. The entry point is `src/pages/index.astro`, with interaction code in `src/scripts/campus/` and styles in `src/styles/campus-cinema.css`. Both layouts use the native article reader.
+- The site serves Three.js from `public/vendor/three.min.js` and publishes articles at `/rss.xml`.
 
 The site has no database, CMS, or server runtime.
 
@@ -41,10 +41,8 @@ PLAYWRIGHT_BASE_URL=http://127.0.0.1:4324 npm run verify
 PLAYWRIGHT_BASE_URL=http://127.0.0.1:4324 npm run test:e2e:cross-browser
 ```
 
-The browser suite covers navigation, themes, keyboard and reduced-motion behavior, GSAP lifecycle cleanup, responsive layouts, contact actions, metadata, and archive screenshots. The homepage suite covers automatic sculpture assembly, staggered text, viewport pause/resume, keyboard settling and restoration without replay. Screenshot baselines reflect the current design and are separated by operating system and browser project, with reviewed Chromium sets for macOS and Linux. Heading font normalization reduces variation but does not make font rendering portable across platforms. See the [baseline notes](tests/site.spec.ts-snapshots/README.md); native-browser visual review covers the actual serif typography. Update baselines only after reviewing intentional changes.
+The consolidated Playwright suite covers the campus, mobile editorial navigation, reader controls, standalone pages and RSS. Run `npx playwright test` to exercise Chromium, Firefox and WebKit after building.
 
-The [release record](docs/release-readiness.md) describes the checked build, cleanup scope, and publication procedure. A push to `main` or a manual run of `.github/workflows/deploy.yml` on `main` publishes the site after verification. Manual feature-branch runs verify without deploying; deployment results are recorded in [GitHub Actions](https://github.com/hilmimuktitama/hilmimuktitama.github.io/actions/workflows/deploy.yml).
-
-The retained September design and QA records are historical. Current behavior and release checks are documented in the links above; obsolete October prototypes, renderer instructions, and planning snapshots are excluded from this release.
+A push to `main` publishes the verified build through [GitHub Actions](https://github.com/hilmimuktitama/hilmimuktitama.github.io/actions/workflows/deploy.yml).
 
 Local design studies, editable motion projects and review exports are ignored. They are not release dependencies. Verify the staged source in a clean export when those local files are present; production verification rejects `lab`, `motion`, `docs` and test-report directories in the deployed output.

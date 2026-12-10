@@ -295,6 +295,19 @@ test.describe("campus home", () => {
   });
 });
 
+test.describe("page transitions", () => {
+  test("home brand and resume title share the resume transition name", async ({ page }) => {
+    await preparePage(page, { width: 1440, height: 900 });
+    await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
+
+    await page.goto("/", { waitUntil: "networkidle" });
+    await expect(page.locator("#crumb-home")).toHaveCSS("view-transition-name", "resume-title");
+
+    await page.goto("/resume/", { waitUntil: "networkidle" });
+    await expect(page.locator("main h1#resume-title")).toHaveCSS("view-transition-name", "resume-title");
+  });
+});
+
 test.describe("standalone routes", () => {
   for (const viewport of viewports) {
     test(`archive routes stay clean at ${viewport.name} width`, async ({ page }) => {

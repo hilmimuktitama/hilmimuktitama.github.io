@@ -4,20 +4,15 @@ const current = (path: string) => Astro.url.pathname.startsWith(withBase(path)) 
 ---
 <header class="ground-nav">
   <a class="ground-brand" href={withBase('/')} aria-label="Hilmi Muktitama home">
-    <span class="ground-mark" aria-hidden="true"><i></i><i></i><i></i></span>
-    <span>Hilmi<br/>Muktitama</span>
+    <span>Hilmi Muktitama</span>
   </a>
   <nav aria-label="Primary navigation">
     <a href={withBase('/articles/')} aria-current={current('/articles/')}>Writing</a>
     <a href={withBase('/work/')} aria-current={current('/work/')}>Experiments</a>
-    <span class="ground-about-theme">
-      <a href={withBase('/resume/')} aria-current={current('/resume/')}>About</a>
-      <button class="theme-toggle" type="button" data-theme-toggle hidden aria-pressed="false" aria-label="Dark mode">
-        <span class="theme-toggle-icons" aria-hidden="true">
-          <i class="ph ph-sun theme-icon-light"></i><i class="ph ph-moon theme-icon-dark"></i>
-        </span>
-      </button>
-    </span>
+    <a href={withBase('/resume/')} aria-current={current('/resume/')}>Resume</a>
+    <a href={withBase('/contact/')} aria-current={current('/contact/')}>Contact</a>
+    <button class="theme-toggle" type="button" data-theme-toggle hidden aria-pressed="false" aria-label="Switch to Paper theme">
+      <span class="theme-toggle-label" data-theme-label>Paper</span>
+    </button>
   </nav>
-  <a class="hello-link" href="mailto:hilmimukti@gmail.com">Let's talk</a>
 </header>

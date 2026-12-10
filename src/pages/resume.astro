@@ -37,7 +37,8 @@ const certifications = entries.filter((entry) => entry.data.section === "certifi
           I coordinate platform and automation projects across engineering teams.
         </p>
         <div class="resume-actions" aria-label="Resume actions">
-          <a class="resume-action resume-action-primary" href={`mailto:${CONTACT_EMAIL}`}>Contact me <GroundArrow /></a>
+          <a class="resume-action resume-action-primary" href={`mailto:${CONTACT_EMAIL}`}>Email me <GroundArrow /></a>
+          <button class="resume-action" type="button" data-print-resume>Print / PDF</button>
           <a class="external-link" href={LINKEDIN_URL} target="_blank" rel="noreferrer">LinkedIn <GroundArrow /></a>
           <a class="external-link" href={GITHUB_URL} target="_blank" rel="noreferrer">GitHub <GroundArrow /></a>
         </div>
@@ -59,11 +60,11 @@ const certifications = entries.filter((entry) => entry.data.section === "certifi
                 <article class="resume-role resume-experience-entry">
                   <div class="resume-role-meta">
                     <p><span class="sr-only">Period: </span>{entry.data.period}</p>
-                    {entry.data.location && <p>{entry.data.location}</p>}
+                    {entry.data.location && <p class="resume-role-location">{entry.data.location}</p>}
                   </div>
-                  <div>
+                  <div class="resume-role-body">
                     <h4>{entry.data.title}</h4>
-                    <p>{entry.data.summary}</p>
+                    <p class="resume-role-summary">{entry.data.summary}</p>
                     {entry.data.items.length > 0 && (
                       <ul class="resume-bullets">
                         {entry.data.items.map((item) => <li>{item}</li>)}
@@ -86,8 +87,8 @@ const certifications = entries.filter((entry) => entry.data.section === "certifi
         <section class="resume-credential-group resume-skill-block" aria-labelledby="skills-title">
           <h3 id="skills-title">Skills</h3>
           {skills.map((entry) => (
-            <div>
-              <p>{entry.data.summary}</p>
+            <div class="resume-skill-entry">
+              <p class="resume-credential-summary">{entry.data.summary}</p>
               <div class="tag-row">
                 {entry.data.items.map((item) => <span class="tag">{item}</span>)}
               </div>
@@ -99,10 +100,12 @@ const certifications = entries.filter((entry) => entry.data.section === "certifi
           <h3 id="education-title">Education</h3>
           {education.map((entry) => (
             <div class="credential-item">
-              <p class="credential-title">{entry.data.title}</p>
-              {entry.data.organization && <p>{entry.data.organization}</p>}
-              {entry.data.period && <p class="meta">{entry.data.period}</p>}
-              <p>{entry.data.summary}</p>
+              <div class="credential-header">
+                <p class="credential-title">{entry.data.title}</p>
+                {entry.data.period && <p class="meta">{entry.data.period}</p>}
+              </div>
+              {entry.data.organization && <p class="credential-org">{entry.data.organization}</p>}
+              <p class="resume-credential-summary">{entry.data.summary}</p>
               {entry.data.items.length > 0 && (
                 <ul class="credential-list">
                   {entry.data.items.map((item) => <li>{item}</li>)}
@@ -116,7 +119,7 @@ const certifications = entries.filter((entry) => entry.data.section === "certifi
           <h3 id="certifications-title">Certifications</h3>
           {certifications.map((entry) => (
             <div class="credential-item">
-              {entry.data.summary && <p>{entry.data.summary}</p>}
+              {entry.data.summary && <p class="resume-credential-summary">{entry.data.summary}</p>}
               {entry.data.items.length > 0 && (
                 <ul class="credential-list">
                   {entry.data.items.map((item) => <li>{item}</li>)}
@@ -130,59 +133,93 @@ const certifications = entries.filter((entry) => entry.data.section === "certifi
   </article>
 </BaseLayout>
 
+<script>
+  const printBtn = document.querySelector<HTMLButtonElement>("[data-print-resume]");
+  printBtn?.addEventListener("click", () => window.print());
+</script>
+
 <style>
   .resume-actions {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 12px;
-    font-size: 13px;
+    gap: 10px 16px;
     margin-top: 1.75rem;
   }
 
   .resume-action {
     display: inline-flex;
     align-items: center;
-    gap: 0.4rem;
-    padding: 0.55rem 0.75rem;
+    gap: 0.45rem;
+    padding: 0.5rem 0.9rem;
     border: 1px solid var(--rule);
-    border-radius: 2px;
-    min-height: 44px;
+    border-radius: 3px;
+    min-height: 40px;
+    background: transparent;
+    color: var(--ink);
     text-decoration: none;
-    font-size: 13px;
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+  }
+
+  .resume-action:hover {
+    background: var(--interactive-hover);
+    border-color: var(--ink);
+    color: var(--ink);
+    text-decoration: none;
   }
 
   .resume-action-primary {
-    border-color: var(--accent);
-    background: var(--accent);
-    color: var(--bg);
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--primary-button-ink);
   }
 
   .resume-action-primary:hover {
-    color: var(--bg);
+    opacity: 0.88;
+    background: var(--ink);
+    color: var(--primary-button-ink);
   }
 
   .resume-actions .external-link {
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding-inline: 4px;
     text-decoration: none;
   }
 
+  .resume-actions .external-link:hover {
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 6px;
+  }
+
   .resume-employer + .resume-employer {
-    margin-top: 3.25rem;
+    margin-top: 3rem;
     padding-top: 2.5rem;
     border-top: 1px solid var(--rule);
   }
 
   .resume-employer-heading h3 {
     margin-top: 0;
-    font-size: 28px;
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.025em;
   }
 
   .resume-employer-roles {
-    margin-top: 1.5rem;
+    margin-top: 1.4rem;
   }
 
   .resume-employer-roles .resume-role {
-    padding-bottom: 2.5rem;
+    padding-bottom: 2.25rem;
   }
 
   .resume-employer-roles .resume-role + .resume-role {
@@ -190,19 +227,53 @@ const certifications = entries.filter((entry) => entry.data.section === "certifi
   }
 
   .resume-role h4 {
-    font-size: 23px;
-    margin-bottom: 12px;
-    line-height: 1.2;
+    font-size: 19px;
+    font-weight: 600;
+    margin-bottom: 10px;
+    line-height: 1.25;
+    letter-spacing: -0.015em;
+    color: var(--ink);
   }
 
-  .resume-employer-roles .resume-role:first-child h4 {
-    color: var(--ink);
+  .resume-role-summary,
+  .resume-credential-summary {
+    font-family: Newsreader, Georgia, serif;
+    font-size: 17.5px;
+    line-height: 1.65;
+    color: var(--ink-soft);
+  }
+
+  .resume-role-location {
+    margin-top: 4px;
+    opacity: 0.78;
+  }
+
+  .credential-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 6px 16px;
+  }
+
+  .credential-org {
+    margin-top: 3px;
+    font-size: 15px;
+    color: var(--ink-soft);
+  }
+
+  .credential-item .resume-credential-summary {
+    margin-top: 8px;
+  }
+
+  .resume-skill-entry + .resume-skill-entry {
+    margin-top: 1.5rem;
   }
 
   @media (max-width: 600px) {
     .resume-employer + .resume-employer {
-      margin-top: 2.5rem;
-      padding-top: 2rem;
+      margin-top: 2.25rem;
+      padding-top: 1.75rem;
     }
   }
 

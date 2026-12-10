@@ -41,7 +41,7 @@ const {
 } = Astro.props;
 
 const pageTitle = title === "Hilmi Muktitama" ? title : `${title} | Hilmi Muktitama`;
-const lightThemeColor = "#f5ecdc";
+const lightThemeColor = "#ffffff";
 const site = Astro.site ?? new URL("https://hilmimuktitama.github.io");
 const canonicalUrl = new URL(Astro.url.pathname, site).toString();
 const resolveSiteUrl = (value: string) => {
@@ -76,6 +76,16 @@ const structuredDataJson = structuredData
     <link rel="canonical" href={canonicalUrl} />
     <link rel="icon" href={withBase("/favicon.svg")} type="image/svg+xml" />
     <link rel="alternate" type="application/rss+xml" title="Hilmi Muktitama" href={withBase("/rss.xml")} />
+    {!immersive && (
+      <>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link
+          href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap"
+          rel="stylesheet"
+        />
+      </>
+    )}
     <meta property="og:type" content={ogType} />
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />
@@ -93,7 +103,7 @@ const structuredDataJson = structuredData
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={shareImageUrl} />
     <meta name="twitter:image:alt" content={ogImageAlt ?? pageTitle} />
-    <meta name="theme-color" content={lightThemeColor} data-paper="#f6f1e7" data-light={lightThemeColor} data-dark="#202b73" />
+    <meta name="theme-color" content={lightThemeColor} data-paper="#f6f1e7" data-light={lightThemeColor} data-dark="#12275a" />
     <script is:inline>
       (() => {
         const themeKey = "theme";
@@ -114,7 +124,9 @@ const structuredDataJson = structuredData
           root.dataset.theme = systemTheme();
         }
         const themeColor = document.querySelector('meta[name="theme-color"]');
-        themeColor.content = themeColor.dataset[root.dataset.theme];
+        if (themeColor) {
+          themeColor.content = themeColor.dataset[root.dataset.theme] || "#ffffff";
+        }
       })();
     </script>
     <title>{pageTitle}</title>
@@ -129,8 +141,11 @@ const structuredDataJson = structuredData
       <script is:inline>
         (() => {
           const themeKey = "theme";
+          const surfaceCycle = ["light", "paper", "dark"];
+          const surfaceLabels = { light: "Light", paper: "Paper", dark: "Dark" };
           const root = document.documentElement;
           const toggle = document.querySelector("[data-theme-toggle]");
+          const label = toggle?.querySelector("[data-theme-label]");
           const themeColor = document.querySelector('meta[name="theme-color"]');
           const media = window.matchMedia("(prefers-color-scheme: dark)");
           const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -140,7 +155,7 @@ const structuredDataJson = structuredData
           const getStoredTheme = () => {
             try {
               const surface = localStorage.getItem("campus-surface");
-              if (["paper", "light", "dark"].includes(surface)) return surface;
+              if (surface && surfaceCycle.includes(surface)) return surface;
               const storedTheme = localStorage.getItem(themeKey);
               return storedTheme === "dark" || storedTheme === "light" ? storedTheme : null;
             } catch {
@@ -150,10 +165,20 @@ const structuredDataJson = structuredData
 
           const getSystemTheme = () => (media.matches ? "dark" : "light");
 
+          const nextSurface = (theme) => {
+            const idx = surfaceCycle.indexOf(theme);
+            return surfaceCycle[(idx === -1 ? 0 : idx + 1) % surfaceCycle.length];
+          };
+
           const applyTheme = (theme) => {
             root.dataset.theme = theme;
-            themeColor.content = themeColor.dataset[theme];
-            toggle.setAttribute("aria-pressed", String(theme === "dark"));
+            if (themeColor) {
+              themeColor.content = themeColor.dataset[theme] || "#ffffff";
+            }
+            const next = nextSurface(theme);
+            toggle.setAttribute("aria-pressed", String(theme !== "light"));
+            toggle.setAttribute("aria-label", `Switch to ${surfaceLabels[next]} theme`);
+            if (label) label.textContent = surfaceLabels[next];
           };
 
           let explicitTheme = getStoredTheme();
@@ -163,11 +188,11 @@ const structuredDataJson = structuredData
           toggle.hidden = false;
 
           toggle.addEventListener("click", (event) => {
-            requestedTheme = requestedTheme === "dark" ? "light" : "dark";
+            requestedTheme = nextSurface(requestedTheme);
             explicitTheme = requestedTheme;
             try {
               localStorage.setItem("campus-surface", requestedTheme);
-              localStorage.setItem(themeKey, requestedTheme);
+              localStorage.setItem(themeKey, requestedTheme === "dark" ? "dark" : "light");
             } catch { /* The selected theme still works when storage is unavailable. */ }
 
             // A second activation takes effect immediately, even before capture finishes.

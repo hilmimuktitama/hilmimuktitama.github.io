@@ -16,7 +16,10 @@ import { CONTACT_EMAIL } from "../lib/resume";
     </div>
     <div class="contact-body">
       <header class="contact-header">
-        <h1 id="contact-title">Email <em>me.</em></h1>
+        <h1 id="contact-title">Email me.</h1>
+        <p class="contact-note">
+          Best reached by email for engineering leadership, program work, or a note on something you read here.
+        </p>
       </header>
       <address class="contact-letter contact-primary">
         <div class="contact-email-row">
@@ -51,17 +54,25 @@ import { CONTACT_EMAIL } from "../lib/resume";
     align-items: center;
     justify-content: center;
     gap: 0.45rem;
-    min-inline-size: 8rem;
-    padding: 0.55rem 0.75rem;
+    min-inline-size: 8.5rem;
+    padding: 0.5rem 0.9rem;
     border: 1px solid var(--rule);
-    border-radius: 2px;
-    min-height: 44px;
+    border-radius: 3px;
+    min-height: 40px;
     background: transparent;
-    color: inherit;
-    font: inherit;
-    font-size: 13px;
+    color: var(--ink);
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
     cursor: pointer;
     white-space: nowrap;
+    transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+  }
+
+  .copy-email:hover {
+    background: var(--interactive-hover);
+    border-color: var(--ink);
   }
 
   .copy-email-content {
@@ -71,9 +82,9 @@ import { CONTACT_EMAIL } from "../lib/resume";
   }
 
   .copy-email[data-copy-state="success"] {
-    border-color: var(--accent);
+    border-color: var(--ink);
     background: var(--bg-soft);
-    color: var(--accent);
+    color: var(--ink);
   }
 
   .copy-email[data-copy-motion="pointer"] .copy-email-content {
@@ -91,15 +102,16 @@ import { CONTACT_EMAIL } from "../lib/resume";
   }
 
   .copy-email:focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--focus);
     outline-offset: 3px;
   }
 
   .copy-status {
     min-height: 1.35em;
-    margin-top: 0.3rem;
+    margin-top: 0.4rem;
     color: var(--muted);
-    font-size: 13px;
+    font-family: var(--mono);
+    font-size: 12px;
   }
 
   @media (max-width: 600px) {

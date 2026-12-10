@@ -327,7 +327,7 @@ test.describe("standalone routes", () => {
     const response = await page.goto("/articles/ai-is-non-deterministic/", { waitUntil: "networkidle" });
     expect(response?.status()).toBe(200);
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#202b73");
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#12275a");
     await expect(page.locator("main h1")).toHaveCount(1);
     await expect(page.locator("main h1")).toContainText("AI Is Non-Deterministic");
     await expect(page.locator(".reading-outline-desktop")).toBeVisible();

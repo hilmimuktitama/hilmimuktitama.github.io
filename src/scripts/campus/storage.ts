@@ -19,7 +19,7 @@ export function detectInitialTheme(): ThemeName {
 export function detectInitialFontStep(): number {
   try {
     const raw = localStorage.getItem("campus-font-step");
-    if (raw !== null) {
+    if (raw !== null && raw.trim() !== "") {
       const savedStep = Number(raw);
       if (Number.isInteger(savedStep) && savedStep >= 0 && savedStep < FONT_STEPS.length) {
         return savedStep;
@@ -43,7 +43,7 @@ export function saveEssayBookmark(essay: BookmarkableEssay | null | undefined, r
   if (!essay || !essay.slug) return;
   try {
     const key = `campus-bookmark:${essay.slug}`;
-    if (ratio >= 0.94 || ratio <= 0.04) {
+    if (!Number.isFinite(ratio) || ratio >= 0.94 || ratio <= 0.04) {
       localStorage.removeItem(key);
     } else {
       localStorage.setItem(key, ratio.toFixed(4));

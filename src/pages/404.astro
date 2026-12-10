@@ -6,10 +6,10 @@ import { withBase } from "../lib/urls";
 <BaseLayout title="Page not found" description="The page you requested could not be found.">
   <section class="not-found-page" aria-labelledby="not-found-title">
     <header class="not-found-header">
-      <p class="eyebrow">404</p>
-      <h1 id="not-found-title">Page<br/><em>not found.</em></h1>
+      <p class="eyebrow">Error · 404</p>
+      <h1 id="not-found-title">Page not found.</h1>
     </header>
-    <p>That address doesn't match a page on this site.</p>
+    <p class="lede">That address doesn't match a page on this site.</p>
     <nav class="not-found-nav" aria-label="Helpful links">
       <a href={withBase("/")}>Home</a>
       <a href={withBase("/work/")}>Experiments</a>

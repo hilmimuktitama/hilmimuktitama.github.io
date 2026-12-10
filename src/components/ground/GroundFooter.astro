@@ -1,20 +1,18 @@
 ---
 import { withBase, GITHUB_URL, LINKEDIN_URL } from '../../lib/urls';
-import GroundArrow from './GroundArrow.astro';
+import { CONTACT_EMAIL } from '../../lib/resume';
 const { compact = false } = Astro.props;
 ---
 <footer class:list={['ground-footer', { 'ground-footer-compact': compact }]}>
-  {!compact && <>
-    <a class="footer-invitation" href="mailto:hilmimukti@gmail.com">
-      Email <em>me.</em><span><GroundArrow/></span>
-    </a>
-  </>}
   <div class="footer-bottom">
-    {!compact && <nav aria-label="Social navigation">
-      <a href={LINKEDIN_URL} target="_blank" rel="noreferrer">LinkedIn</a>
-      <a href={GITHUB_URL} target="_blank" rel="noreferrer">GitHub</a>
-      <a href={withBase('/contact/')}>Contact</a>
-    </nav>}
-    <span>Hilmi Muktitama</span>
+    {!compact && (
+      <nav aria-label="Social navigation">
+        <a href={`mailto:${CONTACT_EMAIL}`}>Email</a>
+        <a href={LINKEDIN_URL} target="_blank" rel="noreferrer">LinkedIn</a>
+        <a href={GITHUB_URL} target="_blank" rel="noreferrer">GitHub</a>
+        <a href={withBase('/contact/')}>Contact</a>
+      </nav>
+    )}
+    <span class="footer-colophon">Hilmi Muktitama</span>
   </div>
 </footer>

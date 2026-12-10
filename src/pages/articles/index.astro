@@ -25,7 +25,8 @@ const formatDate = (date: Date) =>
 <BaseLayout title="Writing" description="Personal notes from Hilmi Muktitama on software work, AI tools, and what he is learning.">
   <section class="writing-index-page" aria-labelledby="articles-title">
     <header class="writing-index-header page-intro-body">
-      <h1 id="articles-title"><em>Writing</em></h1>
+      <p class="eyebrow">Index</p>
+      <h1 id="articles-title">Writing</h1>
       <p class="writing-index-lede">{articles.length} {articles.length === 1 ? "note" : "notes"}</p>
     </header>
 
@@ -44,12 +45,12 @@ const formatDate = (date: Date) =>
                 </ul>
               )}
             </div>
+            <a
+              class="writing-index-entry-action"
+              href={withBase(`/articles/${getEntrySlug(featuredArticle)}/`)}
+              aria-label={`Read ${featuredArticle.data.title}`}
+            ><span class="action-link-label">Read note <GroundArrow /></span></a>
           </div>
-          <a
-            class="writing-index-entry-action"
-            href={withBase(`/articles/${getEntrySlug(featuredArticle)}/`)}
-            aria-label={`Read ${featuredArticle.data.title}`}
-          ><span class="action-link-label">Read note <GroundArrow /></span></a>
         </article>
 
         {archiveArticles.length > 0 && (

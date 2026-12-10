@@ -30,6 +30,11 @@ export interface CampusExperiment {
   url: string;
   num: string;
   name: string;
+  title: string;
+  date: string;
+  tag: string;
+  readTime: string;
+  isProject: true;
   summary: string;
   repoUrl?: string;
   liveUrl?: string;
@@ -219,12 +224,21 @@ export function buildCampusPayload(
 
   const experiments: CampusExperiment[] = projects.map((project, idx) => {
     const slug = getEntrySlug(project);
+    const reading = getReadingTime(project.body ?? "");
+    const dateLabel = project.data.updatedDate
+      ? formatDate(project.data.updatedDate)
+      : "EXPERIMENT";
     return {
       id: slug,
       slug,
       url: withBase(`/work/${slug}/`),
       num: String(idx + 1).padStart(2, "0"),
       name: project.data.title.toUpperCase(),
+      title: project.data.title,
+      date: dateLabel,
+      tag: (project.data.language ?? project.data.tags[0] ?? "PROJECT").toUpperCase(),
+      readTime: reading.label.toUpperCase(),
+      isProject: true,
       summary: project.data.description,
       repoUrl: project.data.repoUrl,
       liveUrl: project.data.liveUrl

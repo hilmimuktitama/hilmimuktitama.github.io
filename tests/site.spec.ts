@@ -266,11 +266,12 @@ test.describe("campus home", () => {
     await page.locator('[data-nav-node="experiments"]').click();
     await expect(layer.locator(".mob-section-title")).toHaveText("Experiments");
     await expect(layer).toContainText(/Jira Peek for Herdr/i);
-    await expect(layer.getByRole("link", { name: /Open Project/i }).first()).toHaveAttribute(
-      "href",
-      "/work/herdr-app-jira-peek/"
-    );
-    await expect(layer.getByRole("link", { name: /Source/i }).first()).toHaveAttribute(
+    const projCard = layer.locator(".mob-article-card").first();
+    await expect(projCard).toBeVisible();
+    await projCard.click();
+    await expect(page).toHaveURL(/#work\/herdr-app-jira-peek$/);
+    await expect(reader).toHaveClass(/is-active/);
+    await expect(reader.getByRole("link", { name: /GitHub Repository/i }).first()).toHaveAttribute(
       "href",
       "https://github.com/hilmimuktitama/herdr-app-jira-peek"
     );

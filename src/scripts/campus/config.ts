@@ -67,10 +67,28 @@ export const FLOOR_FRAG = `
   uniform float uOffsetY;
   uniform float uFadeEdges;
   uniform float uOpacity;
+  uniform vec4 uHoverUv;
+  uniform float uHoverAmt;
+  uniform vec3 uHoverInk;
   varying vec2 vUv;
   void main() {
-    vec2 sampleUv = vec2(vUv.x, vUv.y * 0.5 + uOffsetY);
+    vec2 uv = vUv;
+    float inBand = step(uHoverUv.z, uv.y) * step(uv.y, uHoverUv.w);
+    uv.x -= inBand * uHoverAmt * 0.009;
+    vec2 sampleUv = vec2(uv.x, uv.y * 0.5 + uOffsetY);
     vec4 col = texture2D(uMap, sampleUv);
+    float dimFactor = mix(1.0, mix(0.62, 1.06, inBand), uHoverAmt);
+    col.a *= dimFactor;
+    float uEnd = mix(uHoverUv.x, uHoverUv.y, uHoverAmt);
+    float inUnderline = step(uHoverUv.x, vUv.x) * step(vUv.x, uEnd)
+                      * step(uHoverUv.z, vUv.y) * step(vUv.y, uHoverUv.z + 0.0028);
+    float barHalf = (uHoverUv.w - uHoverUv.z) * 0.34 * uHoverAmt;
+    float barMid = (uHoverUv.z + uHoverUv.w) * 0.5;
+    float inGutter = step(uHoverUv.x - 0.017, vUv.x) * step(vUv.x, uHoverUv.x - 0.012)
+                   * step(barMid - barHalf, vUv.y) * step(vUv.y, barMid + barHalf);
+    float accent = max(inUnderline, inGutter) * uHoverAmt * 0.88;
+    col.rgb = mix(col.rgb, uHoverInk, accent);
+    col.a = max(col.a, accent);
     if (uFadeEdges > 0.5) {
       float topFade = smoothstep(0.0, 0.085, 1.0 - vUv.y);
       float botFade = smoothstep(0.0, 0.065, vUv.y);

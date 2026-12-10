@@ -291,11 +291,17 @@ img { display: block; max-width: 100%; height: auto; }
 .prose .footnotes li { scroll-margin-top: 2rem; }
 .prose .footnotes .data-footnote-backref,
 .prose a[data-footnote-backref] {
-  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-variant-emoji: text;
+  font-size: 0;
   text-decoration: none;
   white-space: nowrap;
   margin-left: 0.35em;
+  vertical-align: baseline;
+}
+.prose .footnotes .data-footnote-backref::after,
+.prose a[data-footnote-backref]::after {
+  content: "↑";
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.875rem;
 }
 .prose sup { line-height: 0; font-size: 0.7em; }
 .prose [id] { scroll-margin-top: 2rem; }

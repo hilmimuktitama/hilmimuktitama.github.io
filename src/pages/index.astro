@@ -20,6 +20,11 @@ const projects = (await getCollection("projects"))
   .filter((p) => p.data.status === "public")
   .sort((a, b) => a.data.order - b.data.order);
 
+const readerProjects = await Promise.all(projects.map(async (project) => ({
+  slug: getEntrySlug(project),
+  Content: (await render(project)).Content
+})));
+
 const campusPayload = buildCampusPayload(articles, projects);
 
 const campusDataJson = JSON.stringify(campusPayload).replace(/[<>&]/g, (ch) => {
@@ -141,6 +146,7 @@ const structuredData = {
   </section>
 
   {readerArticles.map(({ slug, Content }) => <template id={`reader-${slug}`}><Content /></template>)}
+  {readerProjects.map(({ slug, Content }) => <template id={`reader-${slug}`}><Content /></template>)}
   <script is:inline id="campus-data" type="application/json" set:html={campusDataJson}></script>
   <script is:inline src={withBase("/vendor/three.min.js")}></script>
   <script src="../scripts/campus/init.ts"></script>

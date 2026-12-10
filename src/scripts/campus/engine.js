@@ -79,6 +79,7 @@ export function bootCampusFloor() {
   const CAMPUS_NODES = {};
   const CAMPUS_EDGES = [];
   const SLUG_TO_NODE_ID = {};
+  const PROJECT_SLUG_TO_NODE_ID = {};
 
   function buildGrowingCampus() {
     CAMPUS_NODES["home"]        = { id: "home", view: "home", x: 0,    z: 0,    crumb: "",            isMajor: true };
@@ -115,6 +116,32 @@ export function bootCampusFloor() {
       } else {
         CAMPUS_EDGES.push([`essay-${ESSAYS[idx - COLS].id}`, nodeId]);
       }
+    });
+
+    EXPERIMENTS.forEach((exp, idx) => {
+      const slug = exp.slug || exp.id;
+      const nodeId = `project-${slug}`;
+      const x = 33 + idx * 15;
+      const z = -16;
+      CAMPUS_NODES[nodeId] = {
+        id: nodeId,
+        view: "essay",
+        essay: {
+          ...exp,
+          slug,
+          title: exp.title || exp.name,
+          date: exp.date || "DEC 2026",
+          tag: exp.tag || "PROJECT",
+          readTime: exp.readTime || "3 MIN READ",
+          isProject: true
+        },
+        x,
+        z,
+        crumb: `${String(idx + 1).padStart(2, "0")} / ${EXPERIMENTS.length}`,
+        isMajor: false
+      };
+      PROJECT_SLUG_TO_NODE_ID[slug] = nodeId;
+      CAMPUS_EDGES.push(["experiments", nodeId]);
     });
   }
 
@@ -379,7 +406,14 @@ export function bootCampusFloor() {
   let renderer;
   let webglOk = true;
   try {
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+    renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: true,
+      alpha: false,
+      depth: false,
+      stencil: false,
+      powerPreference: "high-performance"
+    });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.setSize(window.innerWidth, window.innerHeight);
   } catch {
@@ -396,10 +430,7 @@ export function bootCampusFloor() {
 
   const maxAniso = (webglOk && renderer) ? Math.min(8, renderer.capabilities.getMaxAnisotropy()) : 4;
 
-  const groundMat = new THREE.MeshBasicMaterial({ color: initPal.bg });
-  const groundMesh = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), groundMat);
-  groundMesh.rotation.x = -Math.PI / 2;
-  scene.add(groundMesh);
+  // scene.background handles the solid floor color directly (zero full-screen overdraw)
 
   const GRID_SPAN = 7;
   const GRID_STEP = 4.5;
@@ -409,6 +440,7 @@ export function bootCampusFloor() {
   surveyGeom.setAttribute("position", new THREE.BufferAttribute(surveyPositions, 3));
   const surveyGrid = new THREE.LineSegments(surveyGeom, surveyMat);
   surveyGrid.frustumCulled = false;
+  surveyGrid.renderOrder = 0;
   scene.add(surveyGrid);
 
   let lastGridSnapX = NaN;
@@ -456,7 +488,10 @@ export function bootCampusFloor() {
         uMap: { value: tex },
         uOffsetY: { value: 0.5 },
         uFadeEdges: { value: 0.0 },
-        uOpacity: { value: 1.0 }
+        uOpacity: { value: 1.0 },
+        uHoverUv: { value: new THREE.Vector4(0, 0, -2, -1) },
+        uHoverAmt: { value: 0.0 },
+        uHoverInk: { value: new THREE.Color(initPal.line) }
       },
       vertexShader: FLOOR_VERT,
       fragmentShader: FLOOR_FRAG,
@@ -668,12 +703,13 @@ export function bootCampusFloor() {
     const inner = document.createElement("div");
     inner.className = "essay-reader-inner";
 
+    const parentWing = essay.isProject ? "experiments" : "writing";
     const backBtn = document.createElement("button");
     backBtn.type = "button";
     backBtn.className = "plain-btn font-mono-quiet essay-back-link";
-    backBtn.textContent = "← Writing";
-    backBtn.addEventListener("click", () => travelToNode("writing"));
-    backBtn.addEventListener("pointerenter", () => setBlueprintPreview("writing"));
+    backBtn.textContent = essay.isProject ? "← Experiments" : "← Writing";
+    backBtn.addEventListener("click", () => travelToNode(parentWing));
+    backBtn.addEventListener("pointerenter", () => setBlueprintPreview(parentWing));
     backBtn.addEventListener("pointerleave", () => setBlueprintPreview(null));
     inner.appendChild(backBtn);
 
@@ -710,15 +746,43 @@ export function bootCampusFloor() {
     }
     inner.appendChild(bodyEl);
 
-    // Footer with Next/Newer article jumps
+    // Footer with Next/Newer article jumps (or source/live links for projects)
     const footer = document.createElement("footer");
     footer.className = "essay-footer";
 
-    const currIdx = ESSAYS.findIndex((item) => item.id === essay.id);
-    const prevEssay = currIdx > 0 ? ESSAYS[currIdx - 1] : null;
-    const nextEssay = currIdx < ESSAYS.length - 1 ? ESSAYS[currIdx + 1] : null;
+    if (essay.isProject) {
+      const jumpGroup = document.createElement("div");
+      jumpGroup.className = "essay-jump-group";
+      if (essay.repoUrl) {
+        const srcBtn = document.createElement("button");
+        srcBtn.type = "button";
+        srcBtn.className = "essay-jump-btn";
+        srcBtn.innerHTML = `<span class="essay-jump-kicker">Source ↗</span><span class="essay-jump-title">GitHub Repository</span>`;
+        srcBtn.addEventListener("click", () => openLink(essay.repoUrl, true));
+        jumpGroup.appendChild(srcBtn);
+      }
+      if (essay.liveUrl) {
+        const liveBtn = document.createElement("button");
+        liveBtn.type = "button";
+        liveBtn.className = "essay-jump-btn";
+        liveBtn.innerHTML = `<span class="essay-jump-kicker">Live ↗</span><span class="essay-jump-title">Open Deployment</span>`;
+        liveBtn.addEventListener("click", () => openLink(essay.liveUrl, true));
+        jumpGroup.appendChild(liveBtn);
+      }
+      const backExpBtn = document.createElement("button");
+      backExpBtn.type = "button";
+      backExpBtn.className = "essay-jump-btn";
+      backExpBtn.innerHTML = `<span class="essay-jump-kicker">← Back</span><span class="essay-jump-title">All Experiments</span>`;
+      backExpBtn.addEventListener("click", () => travelToNode("experiments"));
+      jumpGroup.appendChild(backExpBtn);
+      footer.appendChild(jumpGroup);
+    }
 
-    if (nextEssay || prevEssay) {
+    const currIdx = essay.isProject ? -1 : ESSAYS.findIndex((item) => item.id === essay.id);
+    const prevEssay = currIdx > 0 ? ESSAYS[currIdx - 1] : null;
+    const nextEssay = currIdx >= 0 && currIdx < ESSAYS.length - 1 ? ESSAYS[currIdx + 1] : null;
+
+    if (!essay.isProject && (nextEssay || prevEssay)) {
       const jumpGroup = document.createElement("div");
       jumpGroup.className = "essay-jump-group";
 
@@ -889,7 +953,7 @@ export function bootCampusFloor() {
     y += 72;
 
     fctx.font = "900 84px 'Hanken Grotesk', sans-serif";
-    wrapLines(fctx, essay.title.toUpperCase(), readMeasure).forEach((ln) => {
+    cachedWrapLines(fctx, essay.title.toUpperCase(), readMeasure).forEach((ln) => {
       items.push({ kind: "line", y, h: 94, props: { text: ln, size: 84, weight: 900, alphaBase: 0.96, maxWidthOverride: readMeasure } });
       y += 92;
     });
@@ -908,7 +972,7 @@ export function bootCampusFloor() {
     // Architectural title plate only during flight — avoids double-vision against the flat native DOM reader
     if (essay.excerpt) {
       fctx.font = "italic 400 44px 'Newsreader', serif";
-      wrapLines(fctx, essay.excerpt, readMeasure * 0.92).slice(0, 2).forEach((ln) => {
+      cachedWrapLines(fctx, essay.excerpt, readMeasure * 0.92).slice(0, 2).forEach((ln) => {
         items.push({ kind: "line", y, h: 64, props: { text: ln, size: 44, weight: 400, font: "Newsreader", italic: true, alphaBase: 0.56, maxWidthOverride: readMeasure } });
         y += 64;
       });
@@ -922,7 +986,105 @@ export function bootCampusFloor() {
   // =========================================================================
   // 6. 3D FLOOR RENDERER (Home, Writing, Experiments, About, + Essay Flight)
   // =========================================================================
+  const wrapLinesCache = new Map();
+  let wrapCacheFontsVersion = -1;
+  function cachedWrapLines(ctx, text, maxW) {
+    if (wrapCacheFontsVersion !== state.fontsVersion) {
+      wrapLinesCache.clear();
+      wrapCacheFontsVersion = state.fontsVersion;
+    }
+    const key = `${ctx.font}|${Math.round(maxW)}|${text}`;
+    let res = wrapLinesCache.get(key);
+    if (!res) {
+      res = wrapLines(ctx, text, maxW);
+      if (wrapLinesCache.size > 400) wrapLinesCache.clear();
+      wrapLinesCache.set(key, res);
+    }
+    return res;
+  }
+
+  // Pre-warmed VRAM texture cache for instant 0ms takeoff between major wings
+  const roomCache = new Map();
+  function getRoomCacheKey(view, bufferOriginY) {
+    if (view !== "home" && view !== "writing" && view !== "experiments" && view !== "about") return null;
+    if (bufferOriginY !== 0) return null;
+    const filterKey = view === "writing" ? state.topicFilter : "";
+    return `${state.theme}|${state.fontsVersion}|${view}|${filterKey}`;
+  }
+  function cacheRoomSnapshot(slot) {
+    const key = getRoomCacheKey(slot.view, slot.bufferOriginY);
+    if (!key || roomCache.has(key)) return;
+    const snapCanvas = document.createElement("canvas");
+    snapCanvas.width = CANVAS_W;
+    snapCanvas.height = CANVAS_H;
+    snapCanvas.getContext("2d", { alpha: true }).drawImage(slot.canvas, 0, 0);
+    const snapTex = new THREE.CanvasTexture(snapCanvas);
+    snapTex.generateMipmaps = false;
+    snapTex.anisotropy = maxAniso;
+    snapTex.minFilter = THREE.LinearFilter;
+    snapTex.magFilter = THREE.LinearFilter;
+    snapTex.needsUpdate = true;
+    roomCache.set(key, {
+      tex: snapTex,
+      hitRegions: slot.hitRegions.slice(),
+      maxScrollY: slot.maxScrollY
+    });
+  }
+  function applyCachedRoom(slot) {
+    const key = getRoomCacheKey(slot.view, slot.bufferOriginY);
+    if (!key) return false;
+    const cached = roomCache.get(key);
+    if (!cached) return false;
+    slot.mat.uniforms.uMap.value = cached.tex;
+    slot.hitRegions = cached.hitRegions;
+    slot.maxScrollY = cached.maxScrollY;
+    slot.dirty = false;
+    syncSlotScrollUniform(slot);
+    return true;
+  }
+  function scheduleRoomPrewarm() {
+    if (isMobileViewport() || !webglOk) return;
+    const wings = ["writing", "experiments", "about"];
+    const idle = window.requestIdleCallback || ((cb) => setTimeout(cb, 140));
+    let idx = 0;
+    const warmNext = () => {
+      if (idx >= wings.length || isMobileViewport()) return;
+      const w = wings[idx++];
+      const key = getRoomCacheKey(w, 0);
+      if (key && !roomCache.has(key)) {
+        const scratch = {
+          canvas: document.createElement("canvas"),
+          ctx: null,
+          tex: null,
+          mat: { uniforms: { uMap: { value: null }, uOffsetY: { value: 0.5 }, uFadeEdges: { value: 0 } } },
+          view: w,
+          essay: state.activeEssay,
+          scrollY: 0,
+          bufferOriginY: 0,
+          maxScrollY: 0,
+          hitRegions: [],
+          dirty: true
+        };
+        scratch.canvas.width = CANVAS_W;
+        scratch.canvas.height = CANVAS_H;
+        scratch.ctx = scratch.canvas.getContext("2d", { alpha: true });
+        scratch.tex = new THREE.CanvasTexture(scratch.canvas);
+        scratch.tex.generateMipmaps = false;
+        scratch.tex.anisotropy = maxAniso;
+        scratch.tex.minFilter = THREE.LinearFilter;
+        scratch.tex.magFilter = THREE.LinearFilter;
+        renderSlot(scratch, true);
+      }
+      if (idx < wings.length) idle(warmNext);
+    };
+    idle(warmNext);
+  }
+
   function renderSlot(slot, isInteractive) {
+    if (isMobileViewport() && slot.view !== "essay") {
+      slot.dirty = false;
+      return;
+    }
     const fctx = slot.ctx;
     fctx.setTransform(1, 0, 0, 1, 0, 0);
     fctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
@@ -1199,7 +1361,7 @@ export function bootCampusFloor() {
         y += 40;
 
         fctx.font = "900 56px 'Hanken Grotesk', sans-serif";
-        const titleLines = wrapLines(fctx, essay.title.toUpperCase(), mainColW).slice(0, 2);
+        const titleLines = cachedWrapLines(fctx, essay.title.toUpperCase(), mainColW).slice(0, 2);
         const titleStartY = y;
         titleLines.forEach((ln, lIdx) => {
           drawShadowLine({
@@ -1228,7 +1390,7 @@ export function bootCampusFloor() {
         y += 14;
 
         fctx.font = "400 35px 'Newsreader', serif";
-        const exLines = wrapLines(fctx, essay.excerpt, mainColW * 0.96).slice(0, 2);
+        const exLines = cachedWrapLines(fctx, essay.excerpt, mainColW * 0.96).slice(0, 2);
         exLines.forEach((ln) => {
           drawShadowLine({
             text: ln,
@@ -1290,70 +1452,82 @@ export function bootCampusFloor() {
       y += 46;
 
       EXPERIMENTS.forEach((exp, idx) => {
-        const isOpen = state.openExpId === exp.id;
-        drawIndexRow({
-          num: exp.num || String(idx + 1).padStart(2, "0"),
-          label: exp.name,
-          trailing: isOpen ? "−" : "+",
-          yPos: y,
-          size: 82,
-          hitId: `exp-${exp.id}`,
-          action: () => {
-            state.openExpId = isOpen ? null : exp.id;
-            slot.dirty = true;
-          },
-          rowWidth: mainColW
+        const num = exp.num || String(idx + 1).padStart(2, "0");
+        const projNodeId = `project-${exp.slug || exp.id}`;
+        const hovAmt = isInteractive ? (state.hoverMap[projNodeId] || 0) : 0;
+
+        drawRightMarginalia(exp.readTime || "1 MIN READ", y + 46, 22, 0.24 + hovAmt * 0.48, hovAmt > 0.2 ? 600 : 400);
+
+        drawShadowLine({
+          text: `${num}   ${exp.date || "DEC 2026"}   ·   ${exp.tag || "PROJECT"}`,
+          y, size: 26, weight: 500, font: "JetBrains Mono",
+          alphaBase: 0.52 + hovAmt * 0.42
         });
-        y += 126;
+        y += 40;
 
-        if (isOpen) {
-          fctx.font = "400 44px 'Newsreader', serif";
-          const sLines = wrapLines(fctx, exp.summary, mainColW * 0.94);
-          sLines.forEach((ln) => {
-            drawShadowLine({ text: ln, y, size: 44, weight: 400, font: "Newsreader", alphaBase: 0.84 });
-            y += 60;
+        fctx.font = "900 56px 'Hanken Grotesk', sans-serif";
+        const titleLines = cachedWrapLines(fctx, exp.name, mainColW).slice(0, 2);
+        titleLines.forEach((ln) => {
+          drawShadowLine({
+            text: ln,
+            x: padX + hovAmt * 18,
+            y, size: 56, weight: 900,
+            hitId: projNodeId,
+            previewNode: projNodeId,
+            action: () => travelToNode(projNodeId),
+            alphaBase: 0.90 + hovAmt * 0.10,
+            maxWidthOverride: mainColW
           });
-          y += 16;
+          y += 66;
+        });
 
+        y += 6;
+        fctx.font = "400 35px 'Newsreader', serif";
+        const sLines = cachedWrapLines(fctx, exp.summary, mainColW * 0.94).slice(0, 3);
+        sLines.forEach((ln) => {
+          drawShadowLine({
+            text: ln,
+            x: padX + hovAmt * 10,
+            y, size: 35, weight: 400, font: "Newsreader",
+            alphaBase: 0.66 + hovAmt * 0.26,
+            maxWidthOverride: mainColW
+          });
+          y += 46;
+        });
+
+        if (exp.repoUrl || exp.liveUrl) {
+          y += 14;
           let lx = padX;
-          if (exp.url) {
-            drawShadowLine({
-              text: "READ PROJECT ↗",
-              x: lx, y, size: 28, weight: 600, font: "JetBrains Mono",
-              hitId: `exp-read-${exp.id}`,
-              action: () => openLink(exp.url, IS_STANDALONE_PREVIEW),
-              alphaBase: 0.78,
-              maxWidthOverride: mainColW
-            });
-            fctx.font = "600 28px 'JetBrains Mono', monospace";
-            lx += fctx.measureText("READ PROJECT ↗").width + 48;
-          }
           if (exp.repoUrl) {
             drawShadowLine({
               text: "SOURCE ↗",
-              x: lx, y, size: 28, weight: 600, font: "JetBrains Mono",
+              x: lx, y, size: 24, weight: 600, font: "JetBrains Mono",
               hitId: `exp-src-${exp.id}`,
               action: () => openLink(exp.repoUrl, true),
-              alphaBase: 0.72,
+              alphaBase: 0.58,
               maxWidthOverride: mainColW
             });
-            fctx.font = "600 28px 'JetBrains Mono', monospace";
-            lx += fctx.measureText("SOURCE ↗").width + 48;
+            fctx.font = "600 24px 'JetBrains Mono', monospace";
+            lx += fctx.measureText("SOURCE ↗").width + 42;
           }
           if (exp.liveUrl) {
             drawShadowLine({
               text: "LIVE ↗",
-              x: lx, y, size: 28, weight: 600, font: "JetBrains Mono",
+              x: lx, y, size: 24, weight: 600, font: "JetBrains Mono",
               hitId: `exp-live-${exp.id}`,
               action: () => openLink(exp.liveUrl, true),
-              alphaBase: 0.72,
+              alphaBase: 0.58,
               maxWidthOverride: mainColW
             });
           }
-          y += 72;
-        } else {
-          y += 16;
+          y += 38;
         }
+
+        if (y + 18 >= -40 && y + 18 <= BUFFER_H + 40) {
+          fctx.fillStyle = `rgba(${inkRgb}, ${0.12 + hovAmt * 0.24})`;
+          fctx.fillRect(padX, y + 18, mainColW, 2);
+        }
+        y += 56;
       });
 
       slot.maxScrollY = Math.max(0, y + originY - VIEW_H + 180);
@@ -1380,7 +1554,7 @@ export function bootCampusFloor() {
       ];
       fctx.font = "400 50px 'Newsreader', serif";
       bioParas.forEach((p) => {
-        wrapLines(fctx, p, mainColW * 0.96).forEach((ln) => {
+        cachedWrapLines(fctx, p, mainColW * 0.96).forEach((ln) => {
           drawShadowLine({ text: ln, y, size: 50, weight: 400, font: "Newsreader", alphaBase: 0.88 });
           y += 70;
         });
@@ -1437,9 +1611,11 @@ export function bootCampusFloor() {
     }
 
     syncSlotScrollUniform(slot);
+    slot.mat.uniforms.uMap.value = slot.tex;
     slot.tex.needsUpdate = true;
     slot.dirty = false;
-    if (isInteractive) updateChrome();
+    cacheRoomSnapshot(slot);
+    if (isInteractive && slot === getActiveSlot()) updateChrome();
   }
 
   function updateScrollProgressUI(active) {
@@ -1478,7 +1654,7 @@ export function bootCampusFloor() {
       el.classList.toggle("is-active", el.id === `map-node-${state.activeNodeId}`);
     });
 
-    const activeWing = state.view === "essay" ? "writing" : state.view;
+    const activeWing = state.view === "essay" ? (node.essay && node.essay.isProject ? "experiments" : "writing") : state.view;
     document.querySelectorAll("[data-nav-node]").forEach((btn) => {
       const target = btn.getAttribute("data-nav-node");
       btn.setAttribute("aria-pressed", String(target === activeWing));
@@ -1494,7 +1670,7 @@ export function bootCampusFloor() {
     if (node.view === "writing") nextHash = "#writing";
     else if (node.view === "experiments") nextHash = "#experiments";
     else if (node.view === "about") nextHash = "#about";
-    else if (node.view === "essay" && node.essay) nextHash = `#essay/${node.essay.slug}`;
+    else if (node.view === "essay" && node.essay) nextHash = node.essay.isProject ? `#work/${node.essay.slug}` : `#essay/${node.essay.slug}`;
     const targetUrl = nextHash || window.location.pathname + window.location.search;
     try {
       window.history.replaceState(null, "", targetUrl);
@@ -1509,6 +1685,10 @@ export function bootCampusFloor() {
     if (clean.startsWith("article/") || clean.startsWith("essay/")) {
       const slug = clean.startsWith("article/") ? clean.slice("article/".length) : clean.slice("essay/".length);
       if (SLUG_TO_NODE_ID[slug]) return SLUG_TO_NODE_ID[slug];
+    }
+    if (clean.startsWith("work/") || clean.startsWith("project/")) {
+      const slug = clean.startsWith("work/") ? clean.slice("work/".length) : clean.slice("project/".length);
+      if (PROJECT_SLUG_TO_NODE_ID[slug]) return PROJECT_SLUG_TO_NODE_ID[slug];
     }
     return "home";
   }
@@ -1615,46 +1795,42 @@ export function bootCampusFloor() {
       rule.className = "mob-rule";
       inner.appendChild(rule);
 
-      EXPERIMENTS.forEach((exp) => {
-        const item = document.createElement("div");
-        item.className = "mob-exp-item";
+      EXPERIMENTS.forEach((exp, idx) => {
+        const num = exp.num || String(idx + 1).padStart(2, "0");
+        const projNodeId = `project-${exp.slug || exp.id}`;
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "mob-article-card";
+        card.innerHTML = `<div class="mob-article-meta"><span>${num} · ${exp.date || "DEC 2026"} · ${exp.tag || "PROJECT"}</span><span>${exp.readTime || "1 MIN READ"}</span></div><div class="mob-article-title"></div><div class="mob-article-excerpt"></div>`;
+        card.querySelector(".mob-article-title").textContent = exp.title || exp.name;
+        card.querySelector(".mob-article-excerpt").textContent = exp.summary;
+        card.addEventListener("click", () => travelToNode(projNodeId));
+        inner.appendChild(card);
 
-        const toggle = document.createElement("button");
-        toggle.type = "button";
-        toggle.className = "mob-exp-toggle";
-        toggle.innerHTML = `<span class="mob-exp-name"></span><span class="mob-exp-status"></span>`;
-        toggle.querySelector(".mob-exp-name").textContent = exp.name;
-        toggle.querySelector(".mob-exp-status").textContent = exp.status || "PUBLIC";
-        toggle.addEventListener("click", () => {
-          state.openExpId = state.openExpId === exp.id ? null : exp.id;
-          renderMobileLayer("experiments");
-        });
-        item.appendChild(toggle);
-
-        const sum = document.createElement("p");
-        sum.className = "mob-exp-summary";
-        sum.textContent = exp.summary;
-        item.appendChild(sum);
-
-        const links = document.createElement("div");
-        links.className = "mob-exp-links";
-        const a1 = document.createElement("a");
-        a1.className = "mob-exp-link";
-        a1.href = exp.url;
-        if (IS_STANDALONE_PREVIEW) { a1.target = "_blank"; a1.rel = "noopener noreferrer"; }
-        a1.textContent = "Open Project ↗";
-        links.appendChild(a1);
-        if (exp.repoUrl) {
-          const a2 = document.createElement("a");
-          a2.className = "mob-exp-link";
-          a2.href = exp.repoUrl;
-          a2.target = "_blank";
-          a2.rel = "noopener noreferrer";
-          a2.textContent = "Source ↗";
-          links.appendChild(a2);
+        if (exp.repoUrl || exp.liveUrl) {
+          const links = document.createElement("div");
+          links.className = "mob-exp-links";
+          links.style.marginTop = "12px";
+          if (exp.repoUrl) {
+            const a2 = document.createElement("a");
+            a2.className = "mob-exp-link";
+            a2.href = exp.repoUrl;
+            a2.target = "_blank";
+            a2.rel = "noopener noreferrer";
+            a2.textContent = "Source ↗";
+            links.appendChild(a2);
+          }
+          if (exp.liveUrl) {
+            const a3 = document.createElement("a");
+            a3.className = "mob-exp-link";
+            a3.href = exp.liveUrl;
+            a3.target = "_blank";
+            a3.rel = "noopener noreferrer";
+            a3.textContent = "Live ↗";
+            links.appendChild(a3);
+          }
+          inner.appendChild(links);
         }
-        item.appendChild(links);
-        inner.appendChild(item);
       });
     } else if (view === "about") {
       const head = document.createElement("div");
@@ -1814,8 +1990,14 @@ export function bootCampusFloor() {
     } else {
       incoming.targetOpacity = 1.0;
       incoming.mat.uniforms.uOpacity.value = 1.0;
+      incoming.mat.uniforms.uHoverAmt.value = 0.0;
+      incoming.mat.uniforms.uHoverUv.value.set(0, 0, -2, -1);
       incoming.mesh.visible = true;
-      renderSlot(incoming, true);
+      outgoing.mesh.renderOrder = 1;
+      incoming.mesh.renderOrder = 2;
+      if (!applyCachedRoom(incoming)) {
+        renderSlot(incoming, true);
+      }
     }
 
 
@@ -1888,11 +2070,19 @@ export function bootCampusFloor() {
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2(99, 99);
   const smoothMouse = { x: 0, y: 0, tx: 0, ty: 0 };
+  const pendingPointer = { x: 0, y: 0, dirty: false };
+  let canvasRect = canvas.getBoundingClientRect();
+  let forceRenderOnce = true;
+
+  function refreshCanvasRect() {
+    canvasRect = canvas.getBoundingClientRect();
+    forceRenderOnce = true;
+  }
 
   function getHitAtPointer(clientX, clientY) {
-    const rect = canvas.getBoundingClientRect();
-    pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
-    pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+    const rect = canvasRect.width > 0 ? canvasRect : canvas.getBoundingClientRect();
+    pointer.x = ((clientX - rect.left) / Math.max(rect.width, 1)) * 2 - 1;
+    pointer.y = -((clientY - rect.top) / Math.max(rect.height, 1)) * 2 + 1;
     raycaster.setFromCamera(pointer, camera);
 
     const active = getActiveSlot();
@@ -1910,22 +2100,16 @@ export function bootCampusFloor() {
   }
 
   canvas.addEventListener("pointermove", (e) => {
-    const rect = canvas.getBoundingClientRect();
-    smoothMouse.tx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-    smoothMouse.ty = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-
-    if (state.dolly.progress < 0.68 || state.nativeReaderOpen) return;
-
-    const hit = getHitAtPointer(e.clientX, e.clientY);
-    const nextId = hit ? hit.id : null;
-    if (nextId !== state.hoveredHitId) {
-      state.hoveredHitId = nextId;
-      canvas.classList.toggle("is-hovering", Boolean(nextId));
-      setBlueprintPreview(hit && hit.previewNode ? hit.previewNode : null);
-    }
-  });
+    const rect = canvasRect.width > 0 ? canvasRect : canvas.getBoundingClientRect();
+    smoothMouse.tx = ((e.clientX - rect.left) / Math.max(rect.width, 1)) * 2 - 1;
+    smoothMouse.ty = -((e.clientY - rect.top) / Math.max(rect.height, 1)) * 2 + 1;
+    pendingPointer.x = e.clientX;
+    pendingPointer.y = e.clientY;
+    pendingPointer.dirty = true;
+  }, { passive: true });
 
   canvas.addEventListener("pointerleave", () => {
+    pendingPointer.dirty = false;
     state.hoveredHitId = null;
     setBlueprintPreview(null);
     canvas.classList.remove("is-hovering");
@@ -2068,6 +2252,22 @@ export function bootCampusFloor() {
 
   let rafId = null;
   let lastTickNow = performance.now();
+  let lastHoverUploadAt = 0;
+  let lastReaderSkewStr = "";
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    } else if (rafId === null) {
+      lastTickNow = performance.now();
+      forceRenderOnce = true;
+      scheduleRoomPrewarm();
+  rafId = requestAnimationFrame(tick);
+    }
+  });
 
   function tick(now) {
     rafId = requestAnimationFrame(tick);
@@ -2077,10 +2277,23 @@ export function bootCampusFloor() {
     lastTickNow = now;
     const damp = (speed) => 1 - Math.exp(-speed * dt);
 
-    const colorAlpha = damp(8.5);
-    scene.background.lerp(targetBg, colorAlpha);
-    groundMat.color.lerp(targetBg, colorAlpha);
-    surveyMat.color.lerp(targetLineColor, colorAlpha);
+    let needsRender = forceRenderOnce;
+    forceRenderOnce = false;
+
+    const bgDiff =
+      Math.abs(scene.background.r - targetBg.r) +
+      Math.abs(scene.background.g - targetBg.g) +
+      Math.abs(scene.background.b - targetBg.b);
+    if (bgDiff > 0.0015) {
+      const colorAlpha = damp(8.5);
+      scene.background.lerp(targetBg, colorAlpha);
+      surveyMat.color.lerp(targetLineColor, colorAlpha);
+      needsRender = true;
+    } else if (bgDiff > 0) {
+      scene.background.copy(targetBg);
+      surveyMat.color.copy(targetLineColor);
+      needsRender = true;
+    }
 
     const d = state.dolly;
     const active = getActiveSlot();
@@ -2088,6 +2301,7 @@ export function bootCampusFloor() {
     let dollyArc = 0;
 
     if (d.progress < 1) {
+      needsRender = true;
       d.progress = Math.min(1, Math.max(0, (now - d.start) / d.dur));
       const e = applyCurve(d.progress, d.curve);
       d.currX = d.fromX + (d.toX - d.fromX) * e;
@@ -2137,22 +2351,36 @@ export function bootCampusFloor() {
       const diffOp = active.targetOpacity - currOp;
       if (Math.abs(diffOp) > 0.005) {
         active.mat.uniforms.uOpacity.value = currOp + diffOp * damp(14);
-      } else {
+        needsRender = true;
+      } else if (currOp !== active.targetOpacity) {
         active.mat.uniforms.uOpacity.value = active.targetOpacity;
+        needsRender = true;
       }
     }
 
-    // Subtle velocity lean inside the native DOM reader
+    // Subtle velocity lean inside the native DOM reader (guarded style writes)
     if (state.nativeReaderOpen && readerLayer && readerInnerEl && !prefersReducedMotion) {
       const currTop = readerLayer.scrollTop;
       const instVel = (currTop - state.nativeScrollLastY) / (dt * 60);
       state.nativeScrollLastY = currTop;
       state.nativeScrollVel += (instVel - state.nativeScrollVel) * damp(12);
       const skew = Math.max(-0.14, Math.min(0.14, state.nativeScrollVel * 0.0036));
-      if (Math.abs(skew) > 0.004) {
-        readerInnerEl.style.transform = `skewY(${skew.toFixed(3)}deg)`;
-      } else if (readerInnerEl.style.transform) {
-        readerInnerEl.style.transform = "";
+      const nextSkewStr = Math.abs(skew) > 0.004 ? `skewY(${skew.toFixed(3)}deg)` : "";
+      if (nextSkewStr !== lastReaderSkewStr) {
+        lastReaderSkewStr = nextSkewStr;
+        readerInnerEl.style.transform = nextSkewStr;
+      }
+    }
+
+    // Once-per-frame raycasting (avoids 125–1000Hz pointermove raycast spikes)
+    if (pendingPointer.dirty && d.progress >= 0.68 && !state.nativeReaderOpen && !isMobileViewport()) {
+      pendingPointer.dirty = false;
+      const hit = getHitAtPointer(pendingPointer.x, pendingPointer.y);
+      const nextId = hit ? hit.id : null;
+      if (nextId !== state.hoveredHitId) {
+        state.hoveredHitId = nextId;
+        canvas.classList.toggle("is-hovering", Boolean(nextId));
+        setBlueprintPreview(hit && hit.previewNode ? hit.previewNode : null);
       }
     }
 
@@ -2161,6 +2389,7 @@ export function bootCampusFloor() {
       const scrollAlpha = damp(15);
       if (Math.abs(scrollDiff) > 0.35) {
         isActivelyScrolling = true;
+        needsRender = true;
         const step = scrollDiff * scrollAlpha;
         active.scrollY += step;
         state.scrollVelocity3D += (step / (dt * 60) - state.scrollVelocity3D) * damp(14);
@@ -2172,8 +2401,14 @@ export function bootCampusFloor() {
         }
         updateScrollProgressUI(active);
       } else {
-        state.scrollVelocity3D *= Math.exp(-12 * dt);
+        if (Math.abs(state.scrollVelocity3D) > 0.01) {
+          state.scrollVelocity3D *= Math.exp(-12 * dt);
+          needsRender = true;
+        } else {
+          state.scrollVelocity3D = 0;
+        }
         if (active.scrollY !== active.scrollTargetY) {
+          needsRender = true;
           active.scrollY = active.scrollTargetY;
           if (needsBufferRecenter(active)) {
             recenterBufferOrigin(active);
@@ -2185,36 +2420,52 @@ export function bootCampusFloor() {
         }
       }
 
-      const hoverAlpha = damp(16);
+      // Pure-GPU hover highlight via shader uniforms (0 Canvas2D draws, 0 MB/s texture uploads!)
+      const hoverAlpha = damp(20);
       const targetAny = state.hoveredHitId ? 1 : 0;
-      if (Math.abs(targetAny - state.anyHoverSmooth) > 0.008) {
+      if (Math.abs(targetAny - state.anyHoverSmooth) > 0.004) {
         state.anyHoverSmooth += (targetAny - state.anyHoverSmooth) * hoverAlpha;
-        active.dirty = true;
-      } else {
+        needsRender = true;
+      } else if (state.anyHoverSmooth !== targetAny) {
         state.anyHoverSmooth = targetAny;
+        needsRender = true;
       }
 
-      const activeKeys = new Set(Object.keys(state.hoverMap));
-      if (state.hoveredHitId) activeKeys.add(state.hoveredHitId);
-      activeKeys.forEach((k) => {
-        const curr = state.hoverMap[k] || 0;
-        const goal = k === state.hoveredHitId ? 1 : 0;
-        if (Math.abs(goal - curr) > 0.008) {
-          state.hoverMap[k] = curr + (goal - curr) * hoverAlpha;
-          active.dirty = true;
-        } else {
-          if (goal === 0) delete state.hoverMap[k];
-          else state.hoverMap[k] = 1;
+      const uHoverUv = active.mat.uniforms.uHoverUv.value;
+      active.mat.uniforms.uHoverAmt.value = state.anyHoverSmooth;
+      active.mat.uniforms.uHoverInk.value.copy(targetLineColor);
+      if (state.hoveredHitId) {
+        let xMin = Infinity, xMax = -Infinity, yMin = Infinity, yMax = -Infinity;
+        for (let i = 0; i < active.hitRegions.length; i++) {
+          const r = active.hitRegions[i];
+          if (r.id !== state.hoveredHitId) continue;
+          if (r.xMin < xMin) xMin = r.xMin;
+          if (r.xMax > xMax) xMax = r.xMax;
+          if (r.yMin < yMin) yMin = r.yMin;
+          if (r.yMax > yMax) yMax = r.yMax;
         }
-      });
+        if (xMin < Infinity) {
+          const scrollOff = active.view === "home" ? 0 : (active.scrollY - active.bufferOriginY);
+          uHoverUv.set(
+            Math.max(0, Math.min(1, xMin / LOGICAL_W)),
+            Math.max(0, Math.min(1, xMax / LOGICAL_W)),
+            1 - (yMax - scrollOff) / VIEW_H,
+            1 - (yMin - scrollOff) / VIEW_H
+          );
+        }
+      } else if (state.anyHoverSmooth === 0) {
+        uHoverUv.set(0, 0, -2, -1);
+      }
 
-      if (active.dirty) renderSlot(active, true);
+      if (active.dirty) {
+        if (!applyCachedRoom(active)) {
+          renderSlot(active, true);
+        }
+        needsRender = true;
+      }
     } else {
       state.scrollVelocity3D *= Math.exp(-12 * dt);
     }
-
-    groundMesh.position.set(d.currX, 0, d.currZ);
-    updateSurveyGrid(d.currX, d.currZ);
 
     if (!prefersReducedMotion) {
       const mouseAlpha = damp(3.2);
@@ -2224,7 +2475,21 @@ export function bootCampusFloor() {
 
     // Smoothly damp idle drift in/out so landing from flight has zero micro-jump
     const driftTarget = (isActivelyScrolling || state.nativeReaderOpen || d.progress < 1) ? 0 : 1.0;
-    smoothDriftScale += (driftTarget - smoothDriftScale) * damp(4.5);
+    if (Math.abs(driftTarget - smoothDriftScale) > 0.002) {
+      smoothDriftScale += (driftTarget - smoothDriftScale) * damp(4.5);
+      needsRender = true;
+    } else {
+      smoothDriftScale = driftTarget;
+    }
+    if (!prefersReducedMotion && smoothDriftScale > 0.002) {
+      needsRender = true;
+    }
+
+    // Skip redundant WebGL render passes when the 3D background is completely static (e.g. reading an article)
+    if (!needsRender) return;
+
+    updateSurveyGrid(d.currX, d.currZ);
+
     const driftX = prefersReducedMotion ? 0 : (Math.sin(now * 0.00032) * 0.045 + smoothMouse.x * 0.15) * smoothDriftScale;
     const driftY = prefersReducedMotion ? 0 : (Math.cos(now * 0.00026) * 0.035 - smoothMouse.y * 0.09) * smoothDriftScale;
 
@@ -2245,8 +2510,11 @@ export function bootCampusFloor() {
       d.currZ + smoothRigTarget.z
     );
 
-    camera.fov = smoothRigFov + craneFovBreath;
-    camera.updateProjectionMatrix();
+    const nextFov = smoothRigFov + craneFovBreath;
+    if (Math.abs(nextFov - camera.fov) > 0.0005) {
+      camera.fov = nextFov;
+      camera.updateProjectionMatrix();
+    }
 
     currentRollDeg = smoothRigRoll + bankRollDeg + velLeanDeg;
     camera.lookAt(currentLookAt);
@@ -2368,6 +2636,7 @@ export function bootCampusFloor() {
       smoothRigRoll = freshRig.rollDeg;
     }
     syncViewportMode();
+    refreshCanvasRect();
   }
   window.addEventListener("resize", handleViewportResize);
   if (window.visualViewport) {

@@ -15,9 +15,10 @@ const entries = await getResumeEntries();
 const experience = entries.filter((entry) => entry.data.section === "experience");
 const currentRole = experience[0]?.data.title;
 const experienceGroups = groupExperienceByOrganization(experience);
+const highlights = entries.filter((entry) => entry.data.section === "highlight");
 const skills = entries.filter((entry) => entry.data.section === "skill");
 const education = entries.filter((entry) => entry.data.section === "education");
-const certifications = entries.filter((entry) => entry.data.section === "certification");
+const RESUME_PDF_PATH = "/Hilmi-Muktitama-Resume.pdf";
 const slugify = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 ---
 
@@ -25,10 +26,11 @@ const slugify = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, "-
   <>
     {context === "page" && currentRole && <p class="role-title">{currentRole}</p>}
     <p class="lede">
-      I coordinate platform and automation projects across engineering teams.
+      Technical program leader with 7+ years across technical program management, product management and QA engineering in B2B SaaS and digital identity. I lead portfolios of cross-functional programs from ambiguous goals through roadmaps, dependency plans, risk resolution and rollout.
     </p>
     <div class="resume-actions" aria-label="Resume actions">
       <a class="resume-action resume-action-primary" href={`mailto:${CONTACT_EMAIL}`}>Email me <GroundArrow /></a>
+      <a class="resume-action" href={withBase(RESUME_PDF_PATH)} download>Download PDF</a>
       {context === "page" ? (
         <button class="resume-action" type="button" data-print-resume>Print / PDF</button>
       ) : (
@@ -42,6 +44,22 @@ const slugify = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, "-
 
 {showSections && (
   <>
+{highlights.length > 0 && (
+<section class="resume-section resume-highlights" aria-labelledby="highlights-title">
+  <header class="resume-section-heading">
+    <h2 id="highlights-title">Selected program highlights</h2>
+  </header>
+  <ul class="resume-highlight-list" role="list">
+    {highlights.map((entry) => (
+      <li class="resume-highlight">
+        <h3 class="resume-highlight-title">{entry.data.title}</h3>
+        <p class="resume-highlight-summary">{entry.data.summary}</p>
+      </li>
+    ))}
+  </ul>
+</section>
+)}
+
 <section class="resume-section resume-experience" aria-labelledby="experience-title">
   <header class="resume-section-heading">
     <h2 id="experience-title">Work history</h2>
@@ -82,9 +100,10 @@ const slugify = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, "-
   </header>
   <div class="resume-credential-groups">
     <section class="resume-credential-group resume-skill-block" aria-labelledby="skills-title">
-      <h3 id="skills-title">Skills</h3>
+      <h3 id="skills-title">Capabilities and tools</h3>
       {skills.map((entry) => (
         <div class="resume-skill-entry">
+          <h4>{entry.data.title}</h4>
           <p class="resume-credential-summary">{entry.data.summary}</p>
           <div class="tag-row">
             {entry.data.items.map((item) => <span class="tag">{item}</span>)}
@@ -112,19 +131,6 @@ const slugify = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, "-
       ))}
     </section>
 
-    <section class="resume-credential-group" aria-labelledby="certifications-title">
-      <h3 id="certifications-title">Certifications</h3>
-      {certifications.map((entry) => (
-        <div class="credential-item">
-          {entry.data.summary && <p class="resume-credential-summary">{entry.data.summary}</p>}
-          {entry.data.items.length > 0 && (
-            <ul class="credential-list">
-              {entry.data.items.map((item) => <li>{item}</li>)}
-            </ul>
-          )}
-        </div>
-      ))}
-    </section>
   </div>
 </section>
   </>
@@ -235,6 +241,37 @@ const slugify = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, "-
     color: var(--ink-soft);
   }
 
+  .resume-highlight-list {
+    display: grid;
+    gap: 1.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .resume-highlight-title {
+    margin: 0;
+    font-weight: 650;
+    color: var(--ink);
+    letter-spacing: -0.01em;
+  }
+
+  .resume-highlight-summary {
+    margin-top: 0.35rem;
+    font-family: Newsreader, Georgia, serif;
+    font-size: 17.5px;
+    line-height: 1.65;
+    color: var(--ink-soft);
+    max-width: 62ch;
+  }
+
+  .resume-skill-entry h4 {
+    font-size: 15px;
+    font-weight: 650;
+    color: var(--ink);
+    letter-spacing: -0.005em;
+  }
+
   .resume-role-location {
     margin-top: 4px;
     opacity: 0.78;
@@ -262,6 +299,11 @@ const slugify = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, "-
     margin-top: 1.5rem;
   }
 
+  .resume-skill-entry .resume-credential-summary {
+    margin-top: 4px;
+    font-size: 16px;
+  }
+
   @media (max-width: 600px) {
     .resume-employer + .resume-employer {
       margin-top: 2.25rem;
@@ -277,6 +319,10 @@ const slugify = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, "-
     .resume-employer + .resume-employer {
       margin-top: 1.5rem;
       padding-top: 1rem;
+    }
+
+    .resume-highlight {
+      break-inside: avoid;
     }
   }
 </style>

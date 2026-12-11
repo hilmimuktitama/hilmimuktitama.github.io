@@ -41,7 +41,15 @@ const projects = defineCollection({
 const resume = defineCollection({
   loader: glob({ pattern: "**/*.{md,mdx}", base: "./src/content/resume" }),
   schema: z.object({
-    section: z.enum(["experience", "skill", "education", "certification", "language", "principle"]),
+    section: z.enum([
+      "experience",
+      "highlight",
+      "skill",
+      "education",
+      "certification",
+      "language",
+      "principle"
+    ]),
     title: z.string().trim().min(1),
     organization: z.string().trim().min(1).optional(),
     location: z.string().trim().min(1).optional(),

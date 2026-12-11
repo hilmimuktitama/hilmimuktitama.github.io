@@ -1,13 +1,13 @@
 ---
 section: "experience"
 title: "Quality Assurance Engineer"
-organization: "PT Privy Identitas Digital (PrivyID)"
+organization: "Privy (PT Privy Identitas Digital)"
 period: "Jun 2019 - Mar 2020"
-summary: "Tested API, mobile, end-to-end, and database-backed flows for a digital identity and e-signature platform."
+summary: "Quality engineering across API, mobile, integration, and end-to-end layers."
 items:
-  - Worked on API, iOS, Android, end-to-end, stress, and load testing for REST APIs.
-  - Built Cypress end-to-end tests and checked data across MySQL, PostgreSQL, and SQLite.
-  - Planned, ran, and reported test cases across web, mobile, and API work.
+  - "Established API, mobile, integration, and end-to-end testing practices for a digital identity and e-signature platform."
+  - "Built automated end-to-end test suites with Cypress and validated data across MySQL, PostgreSQL, and SQLite environments."
+  - "Planned and executed functional, regression, stress, and load testing across web, mobile, and REST API layers."
 order: 50
 ---
 

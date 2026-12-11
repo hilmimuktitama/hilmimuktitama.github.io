@@ -1,14 +1,13 @@
 ---
 section: "experience"
 title: "Associate Product Manager"
-organization: "PT Privy Identitas Digital (PrivyID)"
-location: "Yogyakarta, Indonesia"
+organization: "Privy (PT Privy Identitas Digital)"
 period: "Mar 2020 - Nov 2020"
-summary: "Supported product delivery across multiple projects by translating business requirements into product backlogs and guiding client integration work."
+summary: "Client API onboarding and sprint-level delivery."
 items:
-  - Worked with stakeholders to turn business requirements into product backlogs.
-  - Supported API integrations for 20+ clients and helped external teams through onboarding.
-  - Tracked development work through the sprint and checked it against product goals.
+  - "Supported 20+ client API integrations by guiding external technical teams through onboarding, implementation, testing, and production readiness."
+  - "Translated stakeholder requirements into product specifications, delivery roadmaps, and sprint-level execution plans."
+  - "Defined and tracked development work during sprint execution to keep implementation aligned with product objectives and delivery plans."
 order: 40
 ---
 

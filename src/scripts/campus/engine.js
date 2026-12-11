@@ -1624,8 +1624,8 @@ export function bootCampusFloor() {
       y += 184;
 
       const bioParas = [
-        "I'm Hilmi. I work across engineering teams, write to understand, and build small things to find out.",
-        "My background spans QA, product management, and technical program management. Based in Indonesia—this site is where I share my writing and experiments."
+        "I'm Hilmi. I lead technical programs across platform, AI, and customer-data work in B2B SaaS and digital identity.",
+        "7+ years across program management, product, and QA. Based in Indonesia—this site is where I share my writing and experiments."
       ];
       fctx.font = "400 50px 'Newsreader', serif";
       bioParas.forEach((p) => {
@@ -1926,12 +1926,12 @@ export function bootCampusFloor() {
 
       const p1 = document.createElement("p");
       p1.className = "mob-bio-p";
-      p1.textContent = "I'm Hilmi. I work across engineering teams, write to understand, and build small things to find out.";
+      p1.textContent = "I'm Hilmi. I lead technical programs across platform, AI, and customer-data work in B2B SaaS and digital identity.";
       inner.appendChild(p1);
 
       const p2 = document.createElement("p");
       p2.className = "mob-bio-p";
-      p2.textContent = "My background spans QA, product management, and technical program management. Based in Indonesia—this site is where I share my writing and experiments.";
+      p2.textContent = "7+ years across program management, product, and QA. Based in Indonesia—this site is where I share my writing and experiments.";
       inner.appendChild(p2);
 
       const rule = document.createElement("div");

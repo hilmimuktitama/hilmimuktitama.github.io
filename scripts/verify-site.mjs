@@ -485,6 +485,13 @@ const css = existsSync(cssDir) ? readdirSync(cssDir).filter((file) => file.endsW
 const baseLayoutSource = read("src/layouts/BaseLayout.astro") + read("src/components/ground/GroundHeader.astro");
 const globalCssSource = read("src/styles/global.css");
 const seniorTpm = read("src/content/resume/mekari-senior-technical-program-manager.md");
+const resumePageHtml = pageByRoute.get("/resume/")?.html ?? "";
+const resumePageText = textFromHtml(resumePageHtml);
+const resumePdfSource = join(root, "public", "Hilmi-Muktitama-Resume.pdf");
+const resumePdfDist = join(distRoot, "Hilmi-Muktitama-Resume.pdf");
+const resumePdfLink = openingTags(resumePageHtml, "a").find((tag) =>
+  (attribute(tag, "href") ?? "").endsWith("/Hilmi-Muktitama-Resume.pdf")
+);
 const jiraPeek = read("src/content/projects/herdr-app-jira-peek.md");
 const jiraPeekPage = pageByRoute.get("/work/herdr-app-jira-peek/")?.html ?? "";
 const jiraPeekText = textFromHtml(jiraPeekPage);
@@ -537,7 +544,15 @@ check(globalCssSource.includes("--code-block-bg"), "global CSS should use a sema
 check(!publicHtml.includes("article-callout"), "article content should not depend on custom callout classes");
 check(!publicHtml.includes("article-pullquote"), "article content should not depend on custom pullquote classes");
 
-check(/quarterly/i.test(seniorTpm), "senior TPM resume bullets should include scope evidence");
+check(/1\.5-year strategic platform-unification program/i.test(seniorTpm), "senior TPM resume cites the platform-unification portfolio scope");
+check(
+  /5 engineering squads/i.test(seniorTpm) && /20\+ engineers/i.test(seniorTpm) && /7 Product Managers/i.test(seniorTpm),
+  "senior TPM resume states the program scale"
+);
+check(
+  seniorTpm.includes("test coverage, rollback plans") && !seniorTpm.includes(",,"),
+  "senior TPM resume keeps the RFC review scope without a doubled comma"
+);
 check(
   !seniorTpm.includes("  - lead planning"),
   "senior TPM bullets should not remain lowercase responsibility statements"
@@ -555,6 +570,13 @@ check(textSitemapUrls.join("\n") === sitemapUrls.join("\n"), "text sitemap match
 check(distIndexHtml.includes('rel="canonical"'), "homepage renders a canonical link");
 check(distIndexHtml.includes('property="og:title"'), "homepage renders Open Graph title metadata");
 check(distIndexHtml.includes('name="twitter:card"'), "homepage renders Twitter card metadata");
+const campusFallbackHtml = distIndexHtml.match(/<section class="campus-sr-only"[\s\S]*?<\/section>/)?.[0] ?? "";
+check(
+  campusFallbackHtml.includes("I'm Hilmi. I lead technical programs across platform, AI, and customer-data work in B2B SaaS and digital identity.") &&
+    campusFallbackHtml.includes("7+ years across program management, product, and QA. Based in Indonesia"),
+  "semantic campus fallback uses the current bio"
+);
+check(!campusFallbackHtml.includes("I work across engineering teams"), "semantic campus fallback excludes the old bio");
 check(distIndexHtml.includes('rel="icon"'), "homepage renders a favicon link");
 check(distIndexHtml.includes("og-image.png"), "homepage references the PNG share image");
 check(openingTags(distIndexHtml, "a").some(tag => ["/resume/", `${basePath}/resume/`].includes(attribute(tag, "href"))), "homepage links to the full resume page");
@@ -572,7 +594,17 @@ check(mailtoMatches.length > 0 && mailtoMatches.every((href) => href === `mailto
 check(!publicHtml.includes("Private work can be discussed"), "public build excludes vague private-work filler copy");
 check(!publicHtml.includes("share-safe"), "public build excludes vague share-safe filler copy");
 check(!publicHtml.includes("work I can talk about"), "public build excludes casual work-disclosure filler copy");
-check(!publicHtml.includes("AI-assisted workflows"), "public build excludes broad AI-positioning filler copy");
+// The sourced resume wording may appear once on the homepage reader and once
+// on the full resume page, but nowhere else in the public build.
+const aiAssistedWorkflowOccurrences = publicHtml.split("AI-assisted workflows").length - 1;
+check(
+  aiAssistedWorkflowOccurrences === 2,
+  "public build limits AI-assisted workflows wording to sourced resume occurrences",
+  aiAssistedWorkflowOccurrences,
+  2
+);
+const homepageIdentityHtml = distIndexHtml.replace(/<template id="reader-resume"[\s\S]*?<\/template>/, "");
+check(!homepageIdentityHtml.includes("AI-assisted workflows"), "homepage should not use broad AI-positioning filler copy");
 check(!publicHtml.includes("Additional work samples are available on request"), "public build excludes generic work-sample availability filler copy");
 check(!publicHtml.includes("Platform Readiness Program"), "public build excludes private Platform Readiness case note");
 check(publicHtml.includes("Jira Peek for Herdr"), "public build renders Jira Peek for Herdr project content");
@@ -597,8 +629,74 @@ check(globalCssSource.includes("--primary-button-ink"), "global CSS uses a seman
 check(globalCssSource.includes("--code-block-bg"), "global CSS uses a semantic code block background token");
 check(!publicHtml.includes("article-callout"), "article content does not depend on custom callout classes");
 check(!publicHtml.includes("article-pullquote"), "article content does not depend on custom pullquote classes");
-check(/quarterly/i.test(seniorTpm), "senior TPM resume bullets include scope evidence");
+check(/1\.5-year strategic platform-unification program/i.test(seniorTpm), "senior TPM resume cites the platform-unification portfolio scope");
+check(
+  /5 engineering squads/i.test(seniorTpm) && /20\+ engineers/i.test(seniorTpm) && /7 Product Managers/i.test(seniorTpm),
+  "senior TPM resume states the program scale"
+);
+check(
+  seniorTpm.includes("test coverage, rollback plans") && !seniorTpm.includes(",,"),
+  "senior TPM resume keeps the RFC review scope without a doubled comma"
+);
 check(!seniorTpm.includes("  - lead planning"), "senior TPM bullets are not lowercase responsibility statements");
+
+check(resumePageText.length > 0, "resume page is generated for the resume checks", Boolean(resumePageHtml), "a generated /resume/ page");
+check(resumePageText.includes("Selected program highlights"), "resume page renders the selected program highlights section");
+for (const highlight of [
+  "Platform Unification and Commercial Readiness",
+  "Customer Data and Customer 360 Foundation",
+  "Chatbot and AI Automation",
+  "AI-Augmented TPM Tooling"
+]) {
+  check(resumePageText.includes(highlight), `resume page renders the highlight: ${highlight}`);
+}
+check(resumePageText.includes("Capabilities and tools"), "resume page headings use Capabilities and tools");
+for (const group of ["Program leadership", "Technical delivery", "AI, automation, and tools"]) {
+  check(resumePageText.includes(group), `resume page renders the capability group: ${group}`);
+}
+check(
+  resumePageText.includes("Portfolio and program management") && resumePageText.includes("Obsidian"),
+  "resume page renders capability items from the source PDF"
+);
+check(
+  resumePageText.includes("Bachelor of Computer Science (S.Kom.), Informatics Engineering"),
+  "resume page states the sourced degree title"
+);
+check(resumePageText.includes("UIN Sunan Kalijaga, Yogyakarta"), "resume page states the sourced education organization");
+check(resumePageText.includes("GPA: 3.42/4.00"), "resume page states the sourced GPA");
+check(!resumePageText.includes("Certifications"), "resume page omits the certifications section absent from the source PDF");
+check(
+  !resumePageText.includes("Vice President of UKM Saintek Musik"),
+  "resume page omits the education activity absent from the source PDF"
+);
+check(
+  (resumePageHtml.match(/Mekari \(PT Mid Solusi Nusantara\)/g) ?? []).length === 1,
+  "resume page groups both Mekari roles under one employer",
+  (resumePageHtml.match(/Mekari \(PT Mid Solusi Nusantara\)/g) ?? []).length,
+  1
+);
+check(
+  (resumePageHtml.match(/Privy \(PT Privy Identitas Digital\)/g) ?? []).length === 1,
+  "resume page groups all three Privy roles under one employer",
+  (resumePageHtml.match(/Privy \(PT Privy Identitas Digital\)/g) ?? []).length,
+  1
+);
+for (const period of ["Jul 2024 - Present", "Feb 2022 - Jul 2024", "Mar 2020 - Nov 2020", "Jun 2019 - Mar 2020"]) {
+  check(resumePageText.includes(period), `resume page states the sourced role period: ${period}`);
+}
+check(existsSync(resumePdfSource), "resume PDF source asset exists", "public/Hilmi-Muktitama-Resume.pdf", "an existing file");
+check(existsSync(resumePdfDist), "resume PDF is published in the build", "dist/Hilmi-Muktitama-Resume.pdf", "an existing file");
+check(
+  existsSync(resumePdfSource) && existsSync(resumePdfDist) &&
+    readFileSync(resumePdfSource).equals(readFileSync(resumePdfDist)),
+  "resume PDF is published byte-for-byte"
+);
+check(Boolean(resumePdfLink), "resume page links the downloadable PDF", resumePdfLink ?? "no matching link", "a link to /Hilmi-Muktitama-Resume.pdf");
+check(
+  Boolean(resumePdfLink) && /\bdownload\b/.test(resumePdfLink),
+  "resume PDF link carries a download attribute"
+);
+check(/data-print-resume/.test(resumePageHtml), "resume page keeps the print action");
 
 
 if (failures.length > 0) {

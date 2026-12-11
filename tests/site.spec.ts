@@ -217,11 +217,16 @@ test.describe("campus home", () => {
     const reader = page.locator("#essay-reader-layer");
     await expect(reader).toHaveClass(/is-active/);
     await expect(reader.locator(".essay-title")).toHaveText("Hilmi Muktitama");
+    await expect(reader).toContainText("Selected program highlights");
     await expect(reader).toContainText("Work history");
     await expect(reader).toContainText("Background");
     await expect(page.locator("#map-node-resume")).toHaveClass(/is-active/);
-    await expect(page.locator("#chapter-rail .chapter-tick")).toHaveCount(2);
+    await expect(page.locator("#chapter-rail .chapter-tick")).toHaveCount(3);
     await expect(page.locator("#reader-size-group")).toHaveClass(/is-hidden/);
+    await expect(reader.getByRole("button", { name: /Print/ })).toHaveCount(0);
+    const readerDownload = reader.getByRole("link", { name: /Download PDF/ });
+    await expect(readerDownload).toHaveAttribute("href", "/Hilmi-Muktitama-Resume.pdf");
+    expect(await readerDownload.getAttribute("download")).not.toBeNull();
 
     await page.keyboard.press("Escape");
     await expect(page).toHaveURL(/#about$/);
@@ -401,6 +406,38 @@ test.describe("standalone routes", () => {
       }
     });
   }
+
+  test("resume page publishes highlights, capabilities, and the PDF download", async ({ page, request }) => {
+    await preparePage(page, { width: 1440, height: 900 });
+    const errors = watchErrors(page);
+
+    const response = await page.goto("/resume/", { waitUntil: "networkidle" });
+    expect(response?.status()).toBe(200);
+
+    const main = page.locator("main");
+    await expect(main.getByRole("heading", { name: "Selected program highlights", exact: true })).toBeVisible();
+    await expect(main.getByRole("heading", { name: "Capabilities and tools", exact: true })).toBeVisible();
+    await expect(main.getByRole("heading", { name: "Program leadership", exact: true })).toBeVisible();
+    await expect(main.getByRole("heading", { name: "Technical delivery", exact: true })).toBeVisible();
+    await expect(main.getByRole("heading", { name: "AI, automation, and tools", exact: true })).toBeVisible();
+    await expect(main.getByRole("heading", { name: "Certifications", exact: true })).toHaveCount(0);
+    await expect(main).toContainText("Bachelor of Computer Science (S.Kom.), Informatics Engineering");
+    await expect(main).toContainText("GPA: 3.42/4.00");
+    await expect(main).toContainText("Mekari (PT Mid Solusi Nusantara)");
+    await expect(main).toContainText("Privy (PT Privy Identitas Digital)");
+
+    const download = main.getByRole("link", { name: "Download PDF" });
+    await expect(download).toHaveAttribute("href", "/Hilmi-Muktitama-Resume.pdf");
+    expect(await download.getAttribute("download")).not.toBeNull();
+    await expect(main.getByRole("button", { name: "Print / PDF" })).toBeVisible();
+
+    const pdf = await request.get("/Hilmi-Muktitama-Resume.pdf");
+    expect(pdf.status()).toBe(200);
+    expect(pdf.headers()["content-type"]).toContain("pdf");
+
+    await expectNoHorizontalOverflow(page);
+    expectNoRuntimeErrors(errors, "resume page");
+  });
 
   test("article detail, reading outline, next note, and 404 render cleanly", async ({ page, context }) => {
     await preparePage(page, { width: 1440, height: 900, surface: "dark" });

@@ -173,6 +173,26 @@ body.campus-cinema-home .ground-footer {
   will-change: transform;
 }
 
+.resume-reader-inner {
+  width: min(960px, calc(100vw - 140px));
+}
+
+.resume-reader-body {
+  margin-top: 8px;
+}
+
+.resume-reader-body .resume-section:first-of-type {
+  margin-top: 36px;
+}
+
+.resume-reader-body .lede {
+  max-width: 42rem;
+}
+
+.resume-reader-body .resume-role-summary + .resume-bullets {
+  margin-top: 0.85rem;
+}
+
 .essay-reader-inner ::selection {
   background: var(--cinema-selection-bg);
 }
@@ -1200,8 +1220,12 @@ body.no-webgl .campus-sr-only li a + a {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
+  width: 100%;
   padding: 14px 0;
+  border: 0;
   border-bottom: 1px solid var(--cinema-rule);
+  background: none;
+  text-align: left;
   text-decoration: none;
   font-family: 'Hanken Grotesk', sans-serif;
   font-weight: 900;
@@ -1209,6 +1233,7 @@ body.no-webgl .campus-sr-only li a + a {
   letter-spacing: -0.022em;
   text-transform: uppercase;
   color: var(--cinema-ink-primary);
+  cursor: pointer;
 }
 
 .mob-contact-link.is-primary {

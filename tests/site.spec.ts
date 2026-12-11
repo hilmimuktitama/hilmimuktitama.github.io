@@ -94,7 +94,8 @@ test.describe("campus home", () => {
     await expect(page.locator("#crumb-home")).toHaveText("Hilmi Muktitama");
     await expect(page.locator("#ctrl-sound")).toHaveCount(0);
     await expect(page.locator("#ctrl-pause")).toHaveCount(0);
-    expect(await page.locator("#floor-map-svg .floor-map-node").count()).toBeGreaterThanOrEqual(4);
+    expect(await page.locator("#floor-map-svg .floor-map-node").count()).toBeGreaterThanOrEqual(5);
+    await expect(page.locator("#floor-map-svg #map-node-resume")).toHaveCount(1);
 
     const html = page.locator("html");
     const themeButton = page.locator("#ctrl-theme");
@@ -203,6 +204,40 @@ test.describe("campus home", () => {
     expectNoRuntimeErrors(errors, "essay reader");
   });
 
+  test("resume is a first-class campus destination with a reader and map dot", async ({ page }) => {
+    await preparePage(page, { width: 1440, height: 900 });
+    const errors = watchErrors(page);
+
+    await page.goto("/#about", { waitUntil: "networkidle" });
+    await expect(page.locator('[data-nav-node="about"]')).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("#map-node-resume")).toHaveCount(1);
+
+    await page.locator("#map-node-resume").click();
+    await expect(page).toHaveURL(/#resume$/);
+
+    const reader = page.locator("#essay-reader-layer");
+    await expect(reader).toHaveClass(/is-active/);
+    await expect(reader.locator(".essay-title")).toHaveText("Hilmi Muktitama");
+    await expect(reader).toContainText("Work history");
+    await expect(reader).toContainText("Background");
+    await expect(page.locator("#map-node-resume")).toHaveClass(/is-active/);
+    await expect(page.locator("#chapter-rail .chapter-tick")).toHaveCount(2);
+    await expect(page.locator("#reader-size-group")).toHaveClass(/is-hidden/);
+
+    await page.keyboard.press("Escape");
+    await expect(page).toHaveURL(/#about$/);
+    await expect(reader).not.toHaveClass(/is-active/);
+    await expect(page.locator('[data-nav-node="about"]')).toHaveAttribute("aria-pressed", "true");
+
+    await page.goto("/#resume", { waitUntil: "networkidle" });
+    await expect(reader).toHaveClass(/is-active/);
+    await expect(reader.getByRole("link", { name: /Full page/ })).toHaveAttribute("href", "/resume/");
+    await expect(reader.getByRole("link", { name: /Email me/ })).toHaveAttribute("href", "mailto:hilmimukti@gmail.com");
+    await expectNoHorizontalOverflow(page);
+
+    expectNoRuntimeErrors(errors, "resume campus destination");
+  });
+
   test("reader preserves tables and footnotes and resumes the bookmarked passage", async ({ page }) => {
     await preparePage(page, { width: 1440, height: 900 });
     const errors = watchErrors(page);
@@ -280,7 +315,7 @@ test.describe("campus home", () => {
     await expect(layer.locator(".mob-section-title")).toHaveText("About");
     await expect(layer.getByRole("link", { name: /Email me/i })).toHaveAttribute("href", "mailto:hilmimukti@gmail.com");
     await expect(layer.getByRole("link", { name: /GitHub/ })).toHaveAttribute("href", "https://github.com/hilmimuktitama");
-    await expect(layer.getByRole("link", { name: /Resume/ })).toHaveAttribute("href", "/resume/");
+    await expect(layer.getByRole("button", { name: /Resume/ })).toBeVisible();
     await expectNoHorizontalOverflow(page);
 
     await page.setViewportSize({ width: 1440, height: 900 });

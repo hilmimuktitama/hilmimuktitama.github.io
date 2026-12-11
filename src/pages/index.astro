@@ -3,7 +3,9 @@ import { getEntrySlug } from "../lib/content";
 import { getCollection, render } from "astro:content";
 import { buildCampusPayload } from "../lib/campus";
 import { GITHUB_URL, LINKEDIN_URL, withBase } from "../lib/urls";
+import { getResumeEntries } from "../lib/resume";
 import BaseLayout from "../layouts/BaseLayout.astro";
+import ResumeBody from "../components/ResumeBody.astro";
 import "../styles/ai-news-figures.css";
 import "../styles/campus-cinema.css";
 
@@ -26,6 +28,9 @@ const readerProjects = await Promise.all(projects.map(async (project) => ({
 })));
 
 const campusPayload = buildCampusPayload(articles, projects);
+
+const resumeEntries = await getResumeEntries();
+const resumeRole = resumeEntries.find((entry) => entry.data.section === "experience")?.data.title ?? "";
 
 const campusDataJson = JSON.stringify(campusPayload).replace(/[<>&]/g, (ch) => {
   if (ch === "<") return "\\u003c";
@@ -147,6 +152,7 @@ const structuredData = {
 
   {readerArticles.map(({ slug, Content }) => <template id={`reader-${slug}`}><Content /></template>)}
   {readerProjects.map(({ slug, Content }) => <template id={`reader-${slug}`}><Content /></template>)}
+  <template id="reader-resume" data-role={resumeRole}><ResumeBody context="reader" /></template>
   <script is:inline id="campus-data" type="application/json" set:html={campusDataJson}></script>
   <script is:inline src={withBase("/vendor/three.min.js")}></script>
   <script src="../scripts/campus/init.ts"></script>

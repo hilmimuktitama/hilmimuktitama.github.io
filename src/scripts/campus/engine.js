@@ -49,6 +49,15 @@ export function bootCampusFloor() {
   };
   const SITE_ORIGIN = payload.siteOrigin || "https://hilmimuktitama.github.io";
   const IS_STANDALONE_PREVIEW = Boolean(payload.standalonePreview);
+  const RESUME_DOC = {
+    id: "resume",
+    slug: "resume",
+    title: "Hilmi Muktitama",
+    date: "INDONESIA",
+    tag: "RESUME",
+    readTime: "UPDATED 2026",
+    isResume: true
+  };
 
   const readerLayer = document.getElementById("essay-reader-layer");
   const mobileLayer = document.getElementById("mobile-campus-layer");
@@ -86,8 +95,9 @@ export function bootCampusFloor() {
     CAMPUS_NODES["writing"]     = { id: "writing", view: "writing", x: 0, z: -16, crumb: "Writing",     isMajor: true };
     CAMPUS_NODES["experiments"] = { id: "experiments", view: "experiments", x: 17, z: -16, crumb: "Experiments", isMajor: true };
     CAMPUS_NODES["about"]       = { id: "about", view: "about", x: 17, z: 0,    crumb: "About",       isMajor: true };
+    CAMPUS_NODES["resume"]      = { id: "resume", view: "resume", x: 34, z: 0,  crumb: "Resume",      isMajor: true, essay: RESUME_DOC };
 
-    CAMPUS_EDGES.push(["home", "writing"], ["home", "experiments"], ["home", "about"]);
+    CAMPUS_EDGES.push(["home", "writing"], ["home", "experiments"], ["home", "about"], ["about", "resume"]);
 
     const COLS = 4;
     ESSAYS.forEach((essay, idx) => {
@@ -174,7 +184,9 @@ export function bootCampusFloor() {
 
   // Adaptive rig: keeps straight-left desktop framing AND full-width zero-clip portrait 3D on phones
   function getRigForView(view) {
-    const base = view === "home" ? STAGE_RIG : (view === "essay" ? READ_RIG : LIST_RIG);
+    const base = view === "home"
+      ? STAGE_RIG
+      : ((view === "essay" || view === "resume") ? READ_RIG : LIST_RIG);
     const aspect = window.innerWidth / Math.max(window.innerHeight, 1);
     if (aspect >= 1.12) return base;
 
@@ -317,15 +329,16 @@ export function bootCampusFloor() {
 
     nodes.forEach((n) => {
       const p = mapSvgCoords[n.id];
+      const nodeLabel = n.essay?.isResume ? "Resume" : (n.essay ? n.essay.title : (n.crumb || "Home"));
       const g = document.createElementNS(NS, "g");
       g.setAttribute("id", `map-node-${n.id}`);
       g.setAttribute("class", `floor-map-node${n.id === state.activeNodeId ? " is-active" : ""}`);
       g.setAttribute("tabindex", "0");
       g.setAttribute("role", "button");
-      g.setAttribute("aria-label", n.essay ? n.essay.title : (n.crumb || "Home"));
+      g.setAttribute("aria-label", nodeLabel);
 
       const titleEl = document.createElementNS(NS, "title");
-      titleEl.textContent = n.essay ? n.essay.title : (n.crumb || "Home");
+      titleEl.textContent = nodeLabel;
       g.appendChild(titleEl);
 
       const ring = document.createElementNS(NS, "circle");
@@ -674,7 +687,7 @@ export function bootCampusFloor() {
 
     const hint = document.getElementById("ctx-scroll-hint");
     let text = "";
-    if (maxScroll > 20) {
+    if (maxScroll > 20 && !state.activeEssay.isResume) {
       if (ratio >= 0.97) {
         text = "DONE";
       } else {
@@ -688,12 +701,70 @@ export function bootCampusFloor() {
       hint.textContent = text;
     }
 
-    saveEssayBookmark(state.activeEssay, ratio);
+    if (!state.activeEssay.isResume) saveEssayBookmark(state.activeEssay, ratio);
     updateActiveChapterTick();
+  }
+
+  function renderNativeResumeDOM(essay) {
+    if (!readerLayer || !essay) return;
+    readerLayer.innerHTML = "";
+    if (quoteObserver) {
+      quoteObserver.disconnect();
+      quoteObserver = null;
+    }
+
+    const inner = document.createElement("div");
+    inner.className = "essay-reader-inner resume-reader-inner";
+
+    const backBtn = document.createElement("button");
+    backBtn.type = "button";
+    backBtn.className = "plain-btn font-mono-quiet essay-back-link";
+    backBtn.textContent = "← About";
+    backBtn.addEventListener("click", () => travelToNode("about"));
+    backBtn.addEventListener("pointerenter", () => setBlueprintPreview("about"));
+    backBtn.addEventListener("pointerleave", () => setBlueprintPreview(null));
+    inner.appendChild(backBtn);
+
+    const titleEl = document.createElement("h1");
+    titleEl.className = "essay-title";
+    titleEl.textContent = essay.title;
+    inner.appendChild(titleEl);
+
+    const template = document.getElementById("reader-resume");
+    const role = (template?.dataset.role || "").trim().toUpperCase();
+
+    const metaEl = document.createElement("p");
+    metaEl.className = "essay-meta font-mono-quiet";
+    metaEl.textContent = ["RESUME", role, "INDONESIA"].filter(Boolean).join("   ·   ");
+    inner.appendChild(metaEl);
+
+    const hr = document.createElement("hr");
+    hr.className = "essay-rule";
+    inner.appendChild(hr);
+
+    const bodyEl = document.createElement("div");
+    bodyEl.className = "resume-reader-body";
+    if (template) {
+      bodyEl.appendChild(template.content.cloneNode(true));
+    }
+    bodyEl.querySelector("[data-print-resume]")?.addEventListener("click", () => window.print());
+    inner.appendChild(bodyEl);
+
+    readerLayer.appendChild(inner);
+    readerInnerEl = inner;
+
+    const headings = Array.from(bodyEl.querySelectorAll("h2:not(#footnote-label)"));
+    buildChapterRail(headings);
+
+    state.nativeReaderEssayId = essay.id;
   }
 
   function renderNativeEssayDOM(essay) {
     if (!readerLayer || !essay) return;
+    if (essay.isResume) {
+      renderNativeResumeDOM(essay);
+      return;
+    }
     readerLayer.innerHTML = "";
     if (quoteObserver) {
       quoteObserver.disconnect();
@@ -849,9 +920,9 @@ export function bootCampusFloor() {
       renderNativeEssayDOM(essay);
     }
 
-    const savedRatio = loadEssayBookmark(essay);
+    const savedRatio = essay.isResume ? 0 : loadEssayBookmark(essay);
     const maxScroll = Math.max(0, readerLayer.scrollHeight - readerLayer.clientHeight);
-    if (savedRatio > 0 && maxScroll > 200) {
+    if (!essay.isResume && savedRatio > 0 && maxScroll > 200) {
       readerLayer.scrollTop = Math.round(savedRatio * maxScroll);
       state.resumedBannerUntil = performance.now() + 2800;
     } else {
@@ -871,7 +942,7 @@ export function bootCampusFloor() {
       prepareNativeReaderHidden(essay, instantReveal ? null : enterDir);
     }
     state.nativeReaderOpen = true;
-    if (sizeGroup) sizeGroup.classList.remove("is-hidden");
+    if (sizeGroup && !essay.isResume) sizeGroup.classList.remove("is-hidden");
     updateNativeReaderProgress();
 
     if (instantReveal) {
@@ -948,7 +1019,7 @@ export function bootCampusFloor() {
       kind: "line",
       y,
       h: 40,
-      props: { text: "← WRITING", size: 28, weight: 600, font: "JetBrains Mono", alphaBase: 0.68, maxWidthOverride: readMeasure }
+      props: { text: essay.isResume ? "← ABOUT" : "← WRITING", size: 28, weight: 600, font: "JetBrains Mono", alphaBase: 0.68, maxWidthOverride: readMeasure }
     });
     y += 72;
 
@@ -1082,6 +1153,10 @@ export function bootCampusFloor() {
 
   function renderSlot(slot, isInteractive) {
     if (isMobileViewport() && slot.view !== "essay") {
+      slot.dirty = false;
+      return;
+    }
+    if (slot.view === "resume") {
       slot.dirty = false;
       return;
     }
@@ -1598,10 +1673,11 @@ export function bootCampusFloor() {
       y += 84;
 
       drawShadowLine({
-        text: "RESUME ↗",
+        text: "RESUME",
         y, size: 58, weight: 800,
         hitId: "link-resume",
-        action: () => openLink(LINKS.resume, IS_STANDALONE_PREVIEW),
+        previewNode: "resume",
+        action: () => travelToNode("resume"),
         alphaBase: 0.76,
         gutterBar: true
       });
@@ -1654,7 +1730,9 @@ export function bootCampusFloor() {
       el.classList.toggle("is-active", el.id === `map-node-${state.activeNodeId}`);
     });
 
-    const activeWing = state.view === "essay" ? (node.essay && node.essay.isProject ? "experiments" : "writing") : state.view;
+    const activeWing = state.view === "essay"
+      ? (node.essay && node.essay.isProject ? "experiments" : "writing")
+      : (state.view === "resume" ? "about" : state.view);
     document.querySelectorAll("[data-nav-node]").forEach((btn) => {
       const target = btn.getAttribute("data-nav-node");
       btn.setAttribute("aria-pressed", String(target === activeWing));
@@ -1670,6 +1748,7 @@ export function bootCampusFloor() {
     if (node.view === "writing") nextHash = "#writing";
     else if (node.view === "experiments") nextHash = "#experiments";
     else if (node.view === "about") nextHash = "#about";
+    else if (node.view === "resume") nextHash = "#resume";
     else if (node.view === "essay" && node.essay) nextHash = node.essay.isProject ? `#work/${node.essay.slug}` : `#essay/${node.essay.slug}`;
     const targetUrl = nextHash || window.location.pathname + window.location.search;
     try {
@@ -1681,6 +1760,7 @@ export function bootCampusFloor() {
     const clean = (hashStr || "").replace(/^#/, "").trim();
     if (!clean) return "home";
     if (clean === "writing" || clean === "experiments" || clean === "about") return clean;
+    if (clean === "resume") return "resume";
     if (clean === "work") return "experiments";
     if (clean.startsWith("article/") || clean.startsWith("essay/")) {
       const slug = clean.startsWith("article/") ? clean.slice("article/".length) : clean.slice("essay/".length);
@@ -1699,7 +1779,7 @@ export function bootCampusFloor() {
   // =========================================================================
   function renderMobileLayer(view) {
     if (!mobileLayer) return;
-    if (!isMobileViewport() || view === "essay") {
+    if (!isMobileViewport() || view === "essay" || view === "resume") {
       mobileLayer.classList.remove("is-active");
       return;
     }
@@ -1858,9 +1938,18 @@ export function bootCampusFloor() {
         { label: "Email me.", href: LINKS.email, ext: false, primary: true },
         { label: "LinkedIn", href: LINKS.linkedin, ext: true },
         { label: "GitHub", href: LINKS.github, ext: true },
-        { label: "Resume", href: LINKS.resume, ext: IS_STANDALONE_PREVIEW }
+        { label: "Resume", target: "resume", ext: false }
       ];
       contacts.forEach((c) => {
+        if (c.target) {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = `mob-contact-link${c.primary ? " is-primary" : ""}`;
+          b.innerHTML = `<span>${c.label}</span><span>→</span>`;
+          b.addEventListener("click", () => travelToNode(c.target));
+          clist.appendChild(b);
+          return;
+        }
         const a = document.createElement("a");
         a.className = `mob-contact-link${c.primary ? " is-primary" : ""}`;
         a.href = c.href;
@@ -1890,14 +1979,14 @@ export function bootCampusFloor() {
     if (mobile) {
       if (active) active.mesh.visible = false;
       if (standby) standby.mesh.visible = false;
-      if (state.view !== "essay") {
+      if (state.view !== "essay" && state.view !== "resume") {
         renderMobileLayer(state.view);
       } else if (mobileLayer) {
         mobileLayer.classList.remove("is-active");
       }
     } else {
       if (mobileLayer) mobileLayer.classList.remove("is-active");
-      if (active && state.view !== "essay") {
+      if (active && state.view !== "essay" && state.view !== "resume") {
         active.mesh.visible = true;
         renderSlot(active, true);
       }
@@ -1973,7 +2062,7 @@ export function bootCampusFloor() {
       incoming.mat.uniforms.uOpacity.value = 0.0;
       incoming.dirty = false;
       if (mobileLayer) mobileLayer.classList.remove("is-active");
-      if (targetNode.view !== "essay") {
+      if (targetNode.view !== "essay" && targetNode.view !== "resume") {
         const destView = targetNode.view;
         const destId = targetNodeId;
         setTimeout(() => {
@@ -1982,7 +2071,7 @@ export function bootCampusFloor() {
           }
         }, (instant || prefersReducedMotion) ? 0 : 190);
       }
-    } else if (targetNode.view === "essay") {
+    } else if (targetNode.view === "essay" || targetNode.view === "resume") {
       incoming.targetOpacity = 0.0;
       incoming.mat.uniforms.uOpacity.value = 0.0;
       incoming.mesh.visible = false;
@@ -2044,10 +2133,10 @@ export function bootCampusFloor() {
       smoothRigFov = targetRig.fov;
       smoothRigRoll = targetRig.rollDeg;
       outgoing.mesh.visible = false;
-      if (targetNode.view === "essay" && targetNode.essay) {
+      if ((targetNode.view === "essay" || targetNode.view === "resume") && targetNode.essay) {
         revealNativeReader(targetNode.essay, null, true);
       }
-    } else if (targetNode.view === "essay" && targetNode.essay) {
+    } else if ((targetNode.view === "essay" || targetNode.view === "resume") && targetNode.essay) {
       // Strict 2-phase handoff:
       // Wait for any previous reader's 220ms exit fade to finish BEFORE mutating innerHTML!
       state.pendingReader = {
@@ -2571,6 +2660,7 @@ export function bootCampusFloor() {
 
     if (e.key === "Escape") {
       if (state.view === "essay") travelToNode("writing");
+      else if (state.view === "resume") travelToNode("about");
       else if (state.view !== "home") travelToNode("home");
     } else if (e.key === "t" || e.key === "T") {
       const next = (THEME_PALETTES[state.theme] || THEME_PALETTES.light).nextTheme;

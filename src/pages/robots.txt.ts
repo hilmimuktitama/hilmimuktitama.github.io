@@ -1,17 +1,15 @@
 import type { APIRoute } from "astro";
-import { getSiteOrigin } from "../lib/sitemap";
+import { getSiteUrl } from "../lib/sitemap";
 
 export const GET: APIRoute = ({ site }) => {
-  const origin = getSiteOrigin(site);
-
   return new Response(
     [
       "User-agent: *",
       "Allow: /",
       "",
-      `Sitemap: ${new URL("/sitemap.xml", origin).toString()}`,
-      `Sitemap: ${new URL("/sitemap-google.xml", origin).toString()}`,
-      `Sitemap: ${new URL("/sitemap.txt", origin).toString()}`
+      `Sitemap: ${getSiteUrl("/sitemap.xml", site)}`,
+      `Sitemap: ${getSiteUrl("/sitemap-google.xml", site)}`,
+      `Sitemap: ${getSiteUrl("/sitemap.txt", site)}`
     ].join("\n"),
     {
       headers: {

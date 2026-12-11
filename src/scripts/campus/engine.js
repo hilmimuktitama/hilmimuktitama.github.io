@@ -1742,7 +1742,7 @@ export function bootCampusFloor() {
     updateScrollProgressUI(active);
   }
 
-  function syncUrlHash(node) {
+  function syncUrlHash(node, pushHistory = false) {
     if (!window.history || !window.history.replaceState) return;
     let nextHash = "";
     if (node.view === "writing") nextHash = "#writing";
@@ -1752,7 +1752,13 @@ export function bootCampusFloor() {
     else if (node.view === "essay" && node.essay) nextHash = node.essay.isProject ? `#work/${node.essay.slug}` : `#essay/${node.essay.slug}`;
     const targetUrl = nextHash || window.location.pathname + window.location.search;
     try {
-      window.history.replaceState(null, "", targetUrl);
+      const currentUrl = window.location.href;
+      const nextUrl = new URL(targetUrl, currentUrl).href;
+      if (pushHistory && nextUrl !== currentUrl && window.history.pushState) {
+        window.history.pushState(null, "", targetUrl);
+      } else {
+        window.history.replaceState(null, "", targetUrl);
+      }
     } catch {}
   }
 
@@ -1996,7 +2002,7 @@ export function bootCampusFloor() {
   // =========================================================================
   // 7. SNAPPY DISTANCE-SCALED FLIGHT + SEAMLESS DOM READER HANDOFF
   // =========================================================================
-  function travelToNode(targetNodeId, instant) {
+  function travelToNode(targetNodeId, instant, pushHistory = true) {
     const targetNode = CAMPUS_NODES[targetNodeId];
     if (!targetNode) return;
     if (targetNodeId === state.activeNodeId && !instant) return;
@@ -2149,7 +2155,7 @@ export function bootCampusFloor() {
       };
     }
 
-    syncUrlHash(targetNode);
+    syncUrlHash(targetNode, pushHistory);
     updateChrome();
   }
 
@@ -2659,7 +2665,7 @@ export function bootCampusFloor() {
     if (tag === "INPUT" || tag === "TEXTAREA") return;
 
     if (e.key === "Escape") {
-      if (state.view === "essay") travelToNode("writing");
+      if (state.view === "essay") travelToNode(state.activeEssay?.isProject ? "experiments" : "writing");
       else if (state.view === "resume") travelToNode("about");
       else if (state.view !== "home") travelToNode("home");
     } else if (e.key === "t" || e.key === "T") {
@@ -2703,7 +2709,14 @@ export function bootCampusFloor() {
   window.addEventListener("hashchange", () => {
     const targetId = resolveHashToNodeId(window.location.hash);
     if (targetId && targetId !== state.activeNodeId) {
-      travelToNode(targetId);
+      travelToNode(targetId, false, false);
+    }
+  });
+
+  window.addEventListener("popstate", () => {
+    const targetId = resolveHashToNodeId(window.location.hash);
+    if (targetId && targetId !== state.activeNodeId) {
+      travelToNode(targetId, true, false);
     }
   });
 
@@ -2735,7 +2748,7 @@ export function bootCampusFloor() {
 
   const initialNodeId = resolveHashToNodeId(window.location.hash);
   if (initialNodeId !== "home") {
-    travelToNode(initialNodeId, true);
+    travelToNode(initialNodeId, true, false);
   } else {
     renderSlot(getActiveSlot(), true);
   }

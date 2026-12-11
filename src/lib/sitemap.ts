@@ -1,5 +1,6 @@
 import { getCollection } from "astro:content";
-import { getEntrySlug } from "./content";
+import { assertUniqueSlugs, getEntrySlug } from "./content";
+import { withBase } from "./urls";
 
 const SITE_URL = "https://hilmimuktitama.github.io";
 
@@ -35,22 +36,31 @@ export function getSiteOrigin(site?: URL) {
   return site ?? new URL(SITE_URL);
 }
 
+export function getSiteUrl(path: string, site?: URL) {
+  return pageUrl(path, getSiteOrigin(site));
+}
+
+function pageUrl(path: string, origin: URL) {
+  const originBase = origin.pathname === "/" ? "" : origin.pathname.replace(/\/$/, "");
+  const based = withBase(path);
+  const combined =
+    originBase && based !== originBase && !based.startsWith(`${originBase}/`)
+      ? `${originBase}${based}`
+      : based;
+  return new URL(combined, origin.origin).toString();
+}
+
 async function getSitemapPages() {
   const now = Date.now();
+  const articles = (await getCollection("articles")).filter(
+    (article) => article.data.pubDate.valueOf() <= now
+  );
+  const projects = (await getCollection("projects")).filter(
+    (project) => project.data.status === "public"
+  );
 
-  const articles = (await getCollection("articles"))
-    .filter((article) => article.data.pubDate.valueOf() <= now)
-    .map((article) => ({
-      path: `/articles/${getEntrySlug(article)}/`,
-      lastmod: toIsoDate(article.data.updatedDate ?? article.data.pubDate)
-    }));
-
-  const projects = (await getCollection("projects"))
-    .filter((project) => project.data.status === "public")
-    .map((project) => ({
-      path: `/work/${getEntrySlug(project)}/`,
-      lastmod: toIsoDate(project.data.updatedDate)
-    }));
+  assertUniqueSlugs(articles, "article");
+  assertUniqueSlugs(projects, "project");
 
   const pages: SitemapPage[] = [
     { path: "/" },
@@ -58,8 +68,14 @@ async function getSitemapPages() {
     { path: "/contact/" },
     { path: "/articles/" },
     { path: "/work/" },
-    ...articles,
-    ...projects
+    ...articles.map((article) => ({
+      path: `/articles/${getEntrySlug(article)}/`,
+      lastmod: toIsoDate(article.data.updatedDate ?? article.data.pubDate)
+    })),
+    ...projects.map((project) => ({
+      path: `/work/${getEntrySlug(project)}/`,
+      lastmod: toIsoDate(project.data.updatedDate)
+    }))
   ];
 
   return pages;
@@ -67,8 +83,7 @@ async function getSitemapPages() {
 
 function getSitemapUrls(pages: SitemapPage[], site?: URL) {
   const origin = getSiteOrigin(site);
-
-  return pages.map(({ path }) => new URL(path, origin).toString());
+  return pages.map(({ path }) => pageUrl(path, origin));
 }
 
 export async function buildSitemapText(site?: URL) {
@@ -82,7 +97,7 @@ export async function buildSitemapXml(site?: URL) {
 
   const urlEntries = pages
     .map(({ path, lastmod }) => {
-      const loc = escapeXml(new URL(path, origin).toString());
+      const loc = escapeXml(pageUrl(path, origin));
       const lastmodTag = lastmod ? `\n    <lastmod>${lastmod}</lastmod>` : "";
       return `  <url>\n    <loc>${loc}</loc>${lastmodTag}\n  </url>`;
     })

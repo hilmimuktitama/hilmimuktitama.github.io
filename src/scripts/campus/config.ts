@@ -134,6 +134,12 @@ export function wrapLines(ctx: CanvasRenderingContext2D, text: string, maxW: num
 }
 
 export function parseReadMinutes(readTimeStr: string | undefined): number {
-  const m = String(readTimeStr || "").match(/(\d+)/);
-  return m ? Math.max(1, parseInt(m[1], 10)) : 3;
+  const text = String(readTimeStr ?? "").trim();
+  const match =
+    text.match(/(-?\d[\d,]*(?:\.\d+)?)\s*(?:min|minute|m\b)/i) ??
+    text.match(/^(-?\d[\d,]*(?:\.\d+)?)$/);
+  if (!match) return 3;
+  const minutes = Number(match[1].replace(/,/g, ""));
+  if (!Number.isFinite(minutes)) return 3;
+  return Math.max(1, Math.trunc(minutes));
 }

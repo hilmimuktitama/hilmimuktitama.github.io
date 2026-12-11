@@ -4,6 +4,13 @@ export interface BookmarkableEssay {
   slug?: string;
 }
 
+const BOOKMARK_MIN = 0.04;
+const BOOKMARK_MAX = 0.94;
+
+function roundBookmark(ratio: number) {
+  return Math.round(ratio * 10000) / 10000;
+}
+
 export function detectInitialTheme(): ThemeName {
   try {
     const surface = localStorage.getItem("campus-surface");
@@ -43,10 +50,11 @@ export function saveEssayBookmark(essay: BookmarkableEssay | null | undefined, r
   if (!essay || !essay.slug) return;
   try {
     const key = `campus-bookmark:${essay.slug}`;
-    if (!Number.isFinite(ratio) || ratio >= 0.94 || ratio <= 0.04) {
+    const rounded = roundBookmark(ratio);
+    if (!Number.isFinite(rounded) || rounded <= BOOKMARK_MIN || rounded >= BOOKMARK_MAX) {
       localStorage.removeItem(key);
     } else {
-      localStorage.setItem(key, ratio.toFixed(4));
+      localStorage.setItem(key, rounded.toFixed(4));
     }
   } catch {
     // Ignore storage access errors in private contexts.
@@ -57,7 +65,7 @@ export function loadEssayBookmark(essay: BookmarkableEssay | null | undefined): 
   if (!essay || !essay.slug) return 0;
   try {
     const val = Number(localStorage.getItem(`campus-bookmark:${essay.slug}`));
-    return val > 0.08 && val < 0.92 ? val : 0;
+    return val > BOOKMARK_MIN && val < BOOKMARK_MAX ? val : 0;
   } catch {
     return 0;
   }

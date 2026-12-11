@@ -1,15 +1,8 @@
 import type { CollectionEntry } from "astro:content";
-import { getEntrySlug } from "./content";
+import { assertUniqueSlugs, getEntrySlug } from "./content";
 import { getReadingTime } from "./reading";
 import { GITHUB_URL, LINKEDIN_URL, withBase } from "./urls";
 import { CONTACT_EMAIL } from "./resume";
-
-export type FloorBlock =
-  | { type: "h"; text: string }
-  | { type: "h3"; text: string }
-  | { type: "p"; text: string }
-  | { type: "quote"; text: string }
-  | { type: "li"; text: string };
 
 export interface CampusEssay {
   id: number;
@@ -21,7 +14,7 @@ export interface CampusEssay {
   topics: string[];
   title: string;
   excerpt: string;
-  sections: FloorBlock[];
+  headingCount: number;
 }
 
 export interface CampusExperiment {
@@ -55,130 +48,38 @@ export interface CampusPayload {
 const AI_TOPIC_TAGS = ["ai", "building", "tools", "agents"];
 const TEAMS_TOPIC_TAGS = ["tpm", "product", "judgment", "prioritization", "documentation"];
 
-function stripInlineMarkdown(raw: string): string {
-  return raw
-    .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
-    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
-    .replace(/`([^`]+)`/g, "$1")
-    .replace(/\*\*([^*]+)\*\*/g, "$1")
-    .replace(/__([^_]+)__/g, "$1")
-    .replace(/\*([^*]+)\*/g, "$1")
-    .replace(/_([^_]+)_/g, "$1")
-    .replace(/~~([^~]+)~~/g, "$1")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/\[\^[^\]]+\]/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
-}
+/** Count the h2 headings the native reader turns into chapter ticks. */
+function countChapterHeadings(markdown: string): number {
+  const lines = String(markdown ?? "").replace(/\r\n/g, "\n").split("\n");
+  let fence: { char: string; length: number } | null = null;
+  let count = 0;
 
-/** Convert full Markdown article body into structured editorial blocks for the 3D floor reader. */
-export function markdownToFloorBlocks(markdown: string): FloorBlock[] {
-  const blocks: FloorBlock[] = [];
-  const lines = markdown.replace(/\r\n/g, "\n").split("\n");
-  let inCodeFence = false;
-  let inHtmlBlock = false;
-  let paraBuf: string[] = [];
-  let quoteBuf: string[] = [];
-
-  const flushPara = () => {
-    if (paraBuf.length === 0) return;
-    const text = stripInlineMarkdown(paraBuf.join(" "));
-    if (text) blocks.push({ type: "p", text });
-    paraBuf = [];
-  };
-
-  const flushQuote = () => {
-    if (quoteBuf.length === 0) return;
-    const text = stripInlineMarkdown(quoteBuf.join(" "));
-    if (text) blocks.push({ type: "quote", text: text.startsWith("“") || text.startsWith('"') ? text : `“${text}”` });
-    quoteBuf = [];
-  };
-
-  for (const rawLine of lines) {
-    const trimmed = rawLine.trim();
-
-    if (/^(```|~~~)/.test(trimmed)) {
-      flushPara();
-      flushQuote();
-      inCodeFence = !inCodeFence;
-      continue;
-    }
-    if (inCodeFence) continue;
-
-    // Skip raw HTML figure/svg blocks used for custom diagrams
-    if (/^<(figure|div|svg|table|style|script)\b/i.test(trimmed)) {
-      flushPara();
-      flushQuote();
-      if (!/<\/(figure|div|svg|table|style|script)>/i.test(trimmed)) {
-        inHtmlBlock = true;
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index];
+    const match = line.match(/^ {0,3}(`{3,}|~{3,})/);
+    if (fence) {
+      if (match && match[1][0] === fence.char && match[1].length >= fence.length) {
+        fence = null;
       }
       continue;
     }
-    if (inHtmlBlock) {
-      if (/<\/(figure|div|svg|table|style|script)>/i.test(trimmed)) {
-        inHtmlBlock = false;
-      }
+    if (match) {
+      fence = { char: match[1][0], length: match[1].length };
       continue;
     }
-
-    // Skip footnote definitions and horizontal rules
-    if (/^\[\^[^\]]+\]:/.test(trimmed) || /^[-*_]{3,}$/.test(trimmed) || /^\|.*\|$/.test(trimmed)) {
-      flushPara();
-      flushQuote();
+    if (/^ {0,3}##(?!#)\s+\S/.test(line)) {
+      count += 1;
       continue;
     }
-
-    if (trimmed === "") {
-      flushPara();
-      flushQuote();
-      continue;
+    if (
+      line.trim() &&
+      /^ {0,3}-{3,}\s*$/.test(lines[index + 1] ?? "")
+    ) {
+      count += 1;
     }
-
-    // Headings
-    const h2Match = trimmed.match(/^##\s+(.+)$/);
-    if (h2Match) {
-      flushPara();
-      flushQuote();
-      const text = stripInlineMarkdown(h2Match[1]).toUpperCase();
-      if (text) blocks.push({ type: "h", text });
-      continue;
-    }
-
-    const h3Match = trimmed.match(/^###+\s+(.+)$/);
-    if (h3Match) {
-      flushPara();
-      flushQuote();
-      const text = stripInlineMarkdown(h3Match[1]).toUpperCase();
-      if (text) blocks.push({ type: "h3", text });
-      continue;
-    }
-
-    // Blockquotes
-    const quoteMatch = trimmed.match(/^>\s?(.*)$/);
-    if (quoteMatch) {
-      flushPara();
-      if (quoteMatch[1].trim()) quoteBuf.push(quoteMatch[1].trim());
-      continue;
-    }
-
-    // List items
-    const listMatch = trimmed.match(/^(?:[-*+]|\d+\.)\s+(.+)$/);
-    if (listMatch) {
-      flushPara();
-      flushQuote();
-      const text = stripInlineMarkdown(listMatch[1]);
-      if (text) blocks.push({ type: "li", text });
-      continue;
-    }
-
-    flushQuote();
-    paraBuf.push(trimmed);
   }
 
-  flushPara();
-  flushQuote();
-
-  return blocks;
+  return count;
 }
 
 const formatDate = (d: Date) =>
@@ -195,6 +96,9 @@ export function buildCampusPayload(
   articles: CollectionEntry<"articles">[],
   projects: CollectionEntry<"projects">[]
 ): CampusPayload {
+  assertUniqueSlugs(articles, "article");
+  assertUniqueSlugs(projects, "project");
+
   const essays: CampusEssay[] = articles.map((article, idx) => {
     const slug = getEntrySlug(article);
     const lowerTags = article.data.tags.map((t) => t.toLowerCase());
@@ -203,22 +107,18 @@ export function buildCampusPayload(
     if (lowerTags.some((t) => TEAMS_TOPIC_TAGS.includes(t))) topics.push("teams");
 
     const reading = getReadingTime(article.body ?? "");
-    const sections = markdownToFloorBlocks(article.body ?? "");
-    if (sections.length === 0) {
-      sections.push({ type: "p", text: article.data.description });
-    }
 
     return {
       id: idx + 1,
       slug,
       url: withBase(`/articles/${slug}/`),
       date: formatDate(article.data.pubDate),
-      tag: (article.data.tags[0] ?? "NOTES").toUpperCase(),
+      tag: (article.data.tags[0] || "NOTES").toUpperCase(),
       readTime: reading.label.toUpperCase(),
       topics,
       title: article.data.title,
       excerpt: article.data.description,
-      sections
+      headingCount: countChapterHeadings(article.body ?? "")
     };
   });
 
@@ -236,7 +136,7 @@ export function buildCampusPayload(
       name: project.data.title.toUpperCase(),
       title: project.data.title,
       date: dateLabel,
-      tag: (project.data.language ?? project.data.tags[0] ?? "PROJECT").toUpperCase(),
+      tag: (project.data.language || project.data.tags[0] || "PROJECT").toUpperCase(),
       readTime: reading.label.toUpperCase(),
       isProject: true,
       summary: project.data.description,

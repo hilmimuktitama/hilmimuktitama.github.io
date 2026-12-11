@@ -13,8 +13,7 @@ const standaloneRoutes = [
   "/contact/"
 ] as const;
 
-type CampusSection = { type: "h" | "h3" | "p" | "quote" | "li"; text: string };
-type CampusEssay = { slug: string; title: string; sections: CampusSection[] };
+type CampusEssay = { slug: string; title: string; headingCount: number };
 
 interface RuntimeErrors {
   pageErrors: string[];
@@ -156,8 +155,8 @@ test.describe("campus home", () => {
     const essays = await readCampusEssays(page);
     expect(essays.length).toBeGreaterThan(0);
 
-    const essay = essays.find((entry) => entry.sections.filter((section) => section.type === "h").length >= 2) ?? essays[0];
-    const headingCount = essay.sections.filter((section) => section.type === "h").length;
+    const essay = essays.find((entry) => entry.headingCount >= 2) ?? essays[0];
+    const headingCount = essay.headingCount;
     const reader = page.locator("#essay-reader-layer");
 
     await page.goto(`/#article/${essay.slug}`, { waitUntil: "networkidle" });
@@ -238,6 +237,35 @@ test.describe("campus home", () => {
     expectNoRuntimeErrors(errors, "resume campus destination");
   });
 
+  test("project reader Escape and browser Back keep the campus wing", async ({ page }) => {
+    await preparePage(page, { width: 390, height: 844 });
+    const errors = watchErrors(page);
+
+    await page.goto("/#work/herdr-app-jira-peek", { waitUntil: "networkidle" });
+    const reader = page.locator("#essay-reader-layer");
+    await expect(reader).toHaveClass(/is-active/);
+
+    await page.keyboard.press("Escape");
+    await expect(page).toHaveURL(/#experiments$/);
+    await expect(reader).not.toHaveClass(/is-active/);
+    await expect(page.locator('[data-nav-node="experiments"]')).toHaveAttribute("aria-pressed", "true");
+
+    await page.locator('[data-nav-node="writing"]').click();
+    await expect(page).toHaveURL(/#writing$/);
+    const card = page.locator(".mob-article-card").first();
+    await expect(card).toBeVisible();
+    await card.click();
+    await expect(page).toHaveURL(/#essay\//);
+    await expect(reader).toHaveClass(/is-active/);
+
+    await page.goBack();
+    await expect(page).toHaveURL(/#writing$/);
+    await expect(reader).not.toHaveClass(/is-active/);
+    await expect(page.locator('[data-nav-node="writing"]')).toHaveAttribute("aria-pressed", "true");
+
+    expectNoRuntimeErrors(errors, "campus history");
+  });
+
   test("reader preserves tables and footnotes and resumes the bookmarked passage", async ({ page }) => {
     await preparePage(page, { width: 1440, height: 900 });
     const errors = watchErrors(page);
@@ -247,12 +275,18 @@ test.describe("campus home", () => {
     await expect(reader).toHaveClass(/is-active/);
     await expect(reader.locator("table")).toHaveCount(5);
     await expect(reader.locator('[data-footnote-ref]')).toHaveCount(9);
-    await expect(reader.locator(".essay-meta")).toContainText(/min/i);
+    await expect(reader.locator(".essay-meta")).toContainText("26 MIN READ");
     await reader.evaluate((el) => el.scrollTop = (el.scrollHeight - el.clientHeight) / 2);
     await expect.poll(() => page.evaluate((key) => Number(localStorage.getItem(key)), `campus-bookmark:${slug}`)).toBeCloseTo(0.5, 1);
     await page.reload();
     await expect(reader).toHaveClass(/is-active/);
     await expect.poll(() => reader.evaluate((el) => el.scrollTop / (el.scrollHeight - el.clientHeight))).toBeCloseTo(0.5, 1);
+
+    await reader.evaluate((el) => el.scrollTop = (el.scrollHeight - el.clientHeight) * 0.06);
+    await expect.poll(() => page.evaluate((key) => Number(localStorage.getItem(key)), `campus-bookmark:${slug}`)).toBeCloseTo(0.06, 2);
+    await page.reload();
+    await expect(reader).toHaveClass(/is-active/);
+    await expect.poll(() => reader.evaluate((el) => el.scrollTop / (el.scrollHeight - el.clientHeight))).toBeCloseTo(0.06, 1);
     expectNoRuntimeErrors(errors, "bookmarked essay");
   });
 

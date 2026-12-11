@@ -1,7 +1,7 @@
 import type { APIRoute } from "astro";
 import { getCollection } from "astro:content";
 import { getEntrySlug } from "../lib/content";
-import { withBase } from "../lib/urls";
+import { getSiteUrl } from "../lib/sitemap";
 
 const escapeXml = (value: string): string =>
   value
@@ -12,18 +12,17 @@ const escapeXml = (value: string): string =>
     .replace(/'/g, "&apos;");
 
 export const GET: APIRoute = async ({ site }) => {
-  const origin = site ?? new URL("https://hilmimuktitama.github.io");
   const articles = (await getCollection("articles"))
     .filter((entry) => entry.data.pubDate.valueOf() <= Date.now())
     .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
 
-  const feedUrl = new URL(withBase("/rss.xml"), origin).toString();
-  const homeUrl = new URL(withBase("/"), origin).toString();
+  const feedUrl = getSiteUrl("/rss.xml", site);
+  const homeUrl = getSiteUrl("/", site);
 
   const items = articles
     .map((article) => {
       const slug = getEntrySlug(article);
-      const url = new URL(withBase(`/articles/${slug}/`), origin).toString();
+      const url = getSiteUrl(`/articles/${slug}/`, site);
       const categories = article.data.tags
         .map((tag) => `      <category>${escapeXml(tag)}</category>`)
         .join("\n");

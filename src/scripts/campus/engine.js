@@ -208,8 +208,9 @@ export function bootCampusFloor() {
     };
   }
 
-  const prefersReducedMotion =
-    window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reducedMotionQuery =
+    window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+  let prefersReducedMotion = Boolean(reducedMotionQuery && reducedMotionQuery.matches);
 
   const initialTheme = detectInitialTheme();
   const initialFontStep = detectInitialFontStep();
@@ -239,6 +240,7 @@ export function bootCampusFloor() {
     nativeScrollVel: 0,
     focusReading: false,
     pendingReader: null,
+    lastViewKey: "home:home",
     dolly: {
       fromX: 0,
       fromZ: 0,
@@ -330,12 +332,16 @@ export function bootCampusFloor() {
     nodes.forEach((n) => {
       const p = mapSvgCoords[n.id];
       const nodeLabel = n.essay?.isResume ? "Resume" : (n.essay ? n.essay.title : (n.crumb || "Home"));
+      const accessibleLabel = n.essay
+        ? (n.essay.isResume ? "Resume" : `Read article: ${n.essay.title}`)
+        : (n.id === "home" ? "Home" : `Go to ${n.crumb || n.id}`);
       const g = document.createElementNS(NS, "g");
       g.setAttribute("id", `map-node-${n.id}`);
       g.setAttribute("class", `floor-map-node${n.id === state.activeNodeId ? " is-active" : ""}`);
       g.setAttribute("tabindex", "0");
       g.setAttribute("role", "button");
-      g.setAttribute("aria-label", nodeLabel);
+      g.setAttribute("aria-label", accessibleLabel);
+      if (n.id === state.activeNodeId) g.setAttribute("aria-current", "location");
 
       const titleEl = document.createElementNS(NS, "title");
       titleEl.textContent = nodeLabel;
@@ -538,6 +544,7 @@ export function bootCampusFloor() {
       bufferOriginY: 0,
       targetOpacity: 1.0,
       hitRegions: [],
+      itemAnchors: {},
       dirty: true
     };
   }
@@ -581,6 +588,149 @@ export function bootCampusFloor() {
   // =========================================================================
   // 4. HYBRID NATIVE-DOM BOOK READER + CHAPTER RAIL + BOOKMARK RESUME
   // =========================================================================
+  // Accessible view activation: title, programmatic focus, polite announcement
+  // and inert isolation of the stage behind an open reader. Nothing here is
+  // allowed to change a pixel; it only moves AT/keyboard state.
+  const SITE_TITLE = "Hilmi Muktitama";
+  const BASE_DOCUMENT_TITLE = document.title || SITE_TITLE;
+  const THEME_NAMES = { light: "Light", paper: "Paper", dark: "Dark" };
+
+  const liveRegion = document.createElement("p");
+  liveRegion.className = "campus-live-region";
+  liveRegion.setAttribute("role", "status");
+  liveRegion.setAttribute("aria-live", "polite");
+  liveRegion.setAttribute("aria-atomic", "true");
+  document.body.appendChild(liveRegion);
+
+  function announce(message) {
+    if (!message) return;
+    liveRegion.textContent = message;
+  }
+
+  // Genuine background content only. The top chrome (brand/home button and the
+  // floor-map dots) is persistent navigation that stays usable with a reader
+  // open: `inert` there would block pointer clicks, not just AT noise. Keyboard users reach it by tabbing past the reader.
+  function readerBackgroundRegions() {
+    return [
+      document.getElementById("stage-wrap"),
+      document.getElementById("mobile-campus-layer"),
+      document.querySelector(".campus-sr-only"),
+      document.getElementById("writing-dom"),
+      document.querySelector(".ground-nav"),
+      document.querySelector(".ground-footer")
+    ].filter(Boolean);
+  }
+
+  // Only undo what this reader made inert, so another owner's permanent
+  // dormant-layer inert state is left untouched.
+  const readerInertedRegions = new Map();
+
+  function setReaderIsolation(on) {
+    if (on) {
+      readerBackgroundRegions().forEach((el) => {
+        if (readerInertedRegions.has(el)) return;
+        readerInertedRegions.set(el, {
+          hadInert: el.hasAttribute("inert"),
+          ariaHidden: el.getAttribute("aria-hidden")
+        });
+        el.setAttribute("inert", "");
+        el.setAttribute("aria-hidden", "true");
+      });
+      return;
+    }
+    readerInertedRegions.forEach((previous, el) => {
+      if (!previous.hadInert) el.removeAttribute("inert");
+      if (previous.ariaHidden === null) el.removeAttribute("aria-hidden");
+      else el.setAttribute("aria-hidden", previous.ariaHidden);
+    });
+    readerInertedRegions.clear();
+  }
+
+  function documentTitleFor(view, essay) {
+    if (essay) return `${essay.isResume ? "Resume" : essay.title} | ${SITE_TITLE}`;
+    if (view === "writing") return `Writing | ${SITE_TITLE}`;
+    if (view === "experiments") return `Experiments | ${SITE_TITLE}`;
+    if (view === "about") return `About | ${SITE_TITLE}`;
+    return BASE_DOCUMENT_TITLE;
+  }
+
+  function readerAnnouncement(essay) {
+    if (essay.isResume) return "Resume opened.";
+    if (essay.isProject) return `Project: ${essay.title}.`;
+    const index = ESSAYS.findIndex((item) => item.id === essay.id);
+    return `Article ${index >= 0 ? index + 1 : 1} of ${ESSAYS.length}: ${essay.title}.`;
+  }
+
+  function viewAnnouncement(view) {
+    if (view === "writing") return `Writing, ${ESSAYS.length} articles.`;
+    if (view === "experiments") return `Experiments, ${EXPERIMENTS.length} projects.`;
+    if (view === "about") return "About.";
+    return "Home.";
+  }
+
+  // CSS text-transform leaks into the AX name in Chromium; give every reader
+  // heading the sentence-case name it already has in the markup.
+  function sentenceCaseHeadingNames(root) {
+    if (!root) return;
+    root.querySelectorAll("h1, h2, h3, h4").forEach((heading) => {
+      if (heading.hasAttribute("aria-label")) return;
+      const name = (heading.textContent || "").replace(/\s+/g, " ").trim();
+      if (name) heading.setAttribute("aria-label", name);
+    });
+  }
+
+  let readerOpener = null;
+
+  function rememberReaderOpener() {
+    const focused = document.activeElement;
+    if (!focused || focused === document.body || focused === document.documentElement) {
+      readerOpener = null;
+      return;
+    }
+    if (readerLayer && readerLayer.contains(focused)) {
+      readerOpener = null;
+      return;
+    }
+    readerOpener = focused;
+  }
+
+  function activateReaderAccessibility(essay) {
+    if (!readerLayer || !essay) return;
+    document.title = documentTitleFor(state.view, essay);
+    sentenceCaseHeadingNames(readerLayer);
+    setReaderIsolation(true);
+    // SF-1: focus lands on the view heading, whose accessible name is the same
+    // title, so a polite announcement would read the title twice. Announce only
+    // when focus did not actually move (e.g. the heading is missing), and leave
+    // announcements to changes that do not move focus (filters, theme, close).
+    const heading = readerLayer.querySelector(".essay-title");
+    if (heading) {
+      heading.setAttribute("tabindex", "-1");
+      heading.focus({ preventScroll: true });
+    }
+    if (!heading || document.activeElement !== heading) announce(readerAnnouncement(essay));
+  }
+
+  function restoreReaderFocus(view) {
+    const opener = readerOpener;
+    readerOpener = null;
+    const focused = document.activeElement;
+    if (focused && focused !== document.body && focused !== document.documentElement) {
+      const insideReader = Boolean(readerLayer && readerLayer.contains(focused));
+      if (!insideReader && !focused.closest("[inert]")) return;
+    }
+    const candidates = [];
+    if (opener && document.contains(opener) && !opener.closest("[inert]")) candidates.push(opener);
+    const navFallback = document.querySelector(`[data-nav-node="${view}"]`);
+    if (navFallback) candidates.push(navFallback);
+    for (const target of candidates) {
+      if (typeof target.focus !== "function") continue;
+      target.focus({ preventScroll: true });
+      // A control that is being torn down (mobile re-render) refuses focus.
+      if (document.activeElement === target) return;
+    }
+  }
+
   let currentHeadings = [];
   let activeChapterIdx = 0;
   let quoteObserver = null;
@@ -600,6 +750,8 @@ export function bootCampusFloor() {
 
     if (headings.length < 2) {
       chapterRail.classList.remove("is-visible");
+      chapterRail.inert = true;
+      chapterRail.setAttribute("aria-hidden", "true");
       return;
     }
 
@@ -607,8 +759,9 @@ export function bootCampusFloor() {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = `chapter-tick${idx === 0 ? " is-active" : ""}`;
-      btn.setAttribute("aria-label", hEl.textContent || `Section ${idx + 1}`);
+      btn.setAttribute("aria-label", `Go to section: ${hEl.textContent || `Section ${idx + 1}`}`);
       btn.dataset.chapterIdx = String(idx);
+      if (idx === 0) btn.setAttribute("aria-current", "true");
 
       const label = document.createElement("span");
       label.className = "chapter-tick-label";
@@ -624,6 +777,8 @@ export function bootCampusFloor() {
       chapterRail.appendChild(btn);
     });
 
+    chapterRail.inert = false;
+    chapterRail.removeAttribute("aria-hidden");
     chapterRail.classList.add("is-visible");
   }
 
@@ -644,7 +799,11 @@ export function bootCampusFloor() {
     if (found !== activeChapterIdx) {
       activeChapterIdx = found;
       const ticks = chapterRail.querySelectorAll(".chapter-tick");
-      ticks.forEach((el, i) => el.classList.toggle("is-active", i === found));
+      ticks.forEach((el, i) => {
+        el.classList.toggle("is-active", i === found);
+        if (i === found) el.setAttribute("aria-current", "true");
+        else el.removeAttribute("aria-current");
+      });
     }
   }
 
@@ -708,6 +867,7 @@ export function bootCampusFloor() {
   function renderNativeResumeDOM(essay) {
     if (!readerLayer || !essay) return;
     readerLayer.innerHTML = "";
+    readerLayer.setAttribute("aria-label", "Resume");
     if (quoteObserver) {
       quoteObserver.disconnect();
       quoteObserver = null;
@@ -766,6 +926,7 @@ export function bootCampusFloor() {
       return;
     }
     readerLayer.innerHTML = "";
+    readerLayer.setAttribute("aria-label", essay.isProject ? `Project: ${essay.title}` : `Article: ${essay.title}`);
     if (quoteObserver) {
       quoteObserver.disconnect();
       quoteObserver = null;
@@ -948,26 +1109,33 @@ export function bootCampusFloor() {
     if (instantReveal) {
       readerLayer.classList.add("is-active");
       readerLayer.classList.remove("no-transition", "enter-from-left", "enter-from-right");
+      activateReaderAccessibility(essay);
       return;
     }
 
     readerLayer.classList.remove("no-transition");
     void readerLayer.offsetWidth;
     readerLayer.classList.add("is-active");
+    activateReaderAccessibility(essay);
   }
 
-  function deactivateNativeReader(exitDir) {
+  function deactivateNativeReader(exitDir, options = {}) {
     state.pendingReader = null;
     if (!state.nativeReaderOpen) return;
     state.nativeReaderOpen = false;
     setFocusReading(false);
+    setReaderIsolation(false);
     if (readerLayer) {
       readerLayer.classList.remove("no-transition", "enter-from-left", "enter-from-right", "exit-left", "exit-right");
       if (exitDir === "next") readerLayer.classList.add("exit-left");
       else if (exitDir === "prev") readerLayer.classList.add("exit-right");
       readerLayer.classList.remove("is-active");
     }
-    if (chapterRail) chapterRail.classList.remove("is-visible");
+    if (chapterRail) {
+      chapterRail.classList.remove("is-visible");
+      chapterRail.inert = true;
+      chapterRail.setAttribute("aria-hidden", "true");
+    }
     if (sizeGroup) sizeGroup.classList.add("is-hidden");
     if (readerInnerEl) readerInnerEl.style.transform = "";
 
@@ -977,6 +1145,8 @@ export function bootCampusFloor() {
       activeSlot.mat.uniforms.uOpacity.value = 0.0;
       activeSlot.mesh.visible = false;
     }
+
+    if (options.restoreFocus) restoreReaderFocus(options.focusView || "writing");
   }
 
   if (readerLayer) {
@@ -1098,6 +1268,7 @@ export function bootCampusFloor() {
     roomCache.set(key, {
       tex: snapTex,
       hitRegions: slot.hitRegions.slice(),
+      itemAnchors: Object.assign({}, slot.itemAnchors),
       maxScrollY: slot.maxScrollY
     });
   }
@@ -1108,6 +1279,7 @@ export function bootCampusFloor() {
     if (!cached) return false;
     slot.mat.uniforms.uMap.value = cached.tex;
     slot.hitRegions = cached.hitRegions;
+    slot.itemAnchors = Object.assign({}, cached.itemAnchors);
     slot.maxScrollY = cached.maxScrollY;
     slot.dirty = false;
     syncSlotScrollUniform(slot);
@@ -1399,12 +1571,8 @@ export function bootCampusFloor() {
           x: fx, y, size: 26, weight: active ? 700 : 500, font: "JetBrains Mono",
           hitId: `filter-${f.key}`,
           action: () => {
-            state.topicFilter = f.key;
-            slot.scrollY = 0;
-            slot.scrollTargetY = 0;
-            slot.bufferOriginY = 0;
-            state.scrollByView.writing = 0;
-            slot.dirty = true;
+            applyWritingFilter(f.key);
+            announceWritingFilter(f.key);
           },
           alphaBase: active ? 1.0 : 0.54,
           maxWidthOverride: mainColW
@@ -1421,10 +1589,14 @@ export function bootCampusFloor() {
       y += 46;
 
       const list = getFilteredEssays();
+      // A11Y-09: absolute row positions (unscrolled buffer units) so DOM focus
+      // can scroll to a row that the current buffer has not drawn yet.
+      slot.itemAnchors = {};
       list.forEach((essay, idx) => {
         const num = String(idx + 1).padStart(2, "0");
         const nodeId = `essay-${essay.id}`;
         const hovAmt = isInteractive ? (state.hoverMap[nodeId] || 0) : 0;
+        slot.itemAnchors[nodeId] = y + originY;
 
         drawRightMarginalia(essay.readTime, y + 46, 22, 0.24 + hovAmt * 0.48, hovAmt > 0.2 ? 600 : 400);
 
@@ -1724,10 +1896,23 @@ export function bootCampusFloor() {
     const active = getActiveSlot();
     const node = CAMPUS_NODES[state.activeNodeId] || CAMPUS_NODES.home;
 
-    if (crumb) crumb.textContent = node.crumb ? `· ${node.crumb}` : "";
+    if (crumb) {
+      crumb.textContent = node.crumb ? `· ${node.crumb}` : "";
+      // The counter alone does not say which article it counts: add the title for
+      // assistive technology only, leaving the visible crumb unchanged.
+      if (node.essay) {
+        const srTitle = document.createElement("span");
+        srTitle.className = "sr-only";
+        srTitle.textContent = ` ${node.essay.isResume ? "Resume" : node.essay.title}`;
+        crumb.appendChild(srTitle);
+      }
+    }
 
     document.querySelectorAll(".floor-map-node").forEach((el) => {
-      el.classList.toggle("is-active", el.id === `map-node-${state.activeNodeId}`);
+      const isActive = el.id === `map-node-${state.activeNodeId}`;
+      el.classList.toggle("is-active", isActive);
+      if (isActive) el.setAttribute("aria-current", "location");
+      else el.removeAttribute("aria-current");
     });
 
     const activeWing = state.view === "essay"
@@ -1735,11 +1920,24 @@ export function bootCampusFloor() {
       : (state.view === "resume" ? "about" : state.view);
     document.querySelectorAll("[data-nav-node]").forEach((btn) => {
       const target = btn.getAttribute("data-nav-node");
-      btn.setAttribute("aria-pressed", String(target === activeWing));
+      if (target === activeWing) btn.setAttribute("aria-current", "page");
+      else btn.removeAttribute("aria-current");
     });
 
     state.lastHintText = "__force__";
     updateScrollProgressUI(active);
+
+    document.title = (state.view === "essay" || state.view === "resume")
+      ? documentTitleFor(state.view, state.activeEssay)
+      : documentTitleFor(state.view);
+
+    const viewKey = `${state.view}:${state.activeNodeId}`;
+    if (viewKey !== state.lastViewKey) {
+      state.lastViewKey = viewKey;
+      if (state.view !== "essay" && state.view !== "resume") announce(viewAnnouncement(state.view));
+    }
+
+    syncWritingDom();
   }
 
   function syncUrlHash(node, pushHistory = false) {
@@ -1780,6 +1978,202 @@ export function bootCampusFloor() {
   }
 
   // =========================================================================
+  // 6A. WRITING AS REAL DOM (A11Y-09)
+  //     The canvas paints the Writing filters, rows, dates and reading times as
+  //     pixels. This panel holds the same content as real links and buttons.
+  //     It is visually hidden at every size - the canvas stays the only visible
+  //     copy - but keyboard focus works and is mirrored into the canvas hover
+  //     highlight, so a sighted keyboard user can see which row has focus.
+  // =========================================================================
+  const writingDom = document.getElementById("writing-dom");
+  const writingDomList = document.getElementById("writing-dom-list");
+  const writingDomCount = document.getElementById("writing-dom-count");
+  const writingDomFilters = writingDom
+    ? Array.prototype.slice.call(writingDom.querySelectorAll("[data-writing-filter]"))
+    : [];
+
+  let writingDomKey = "";
+  let writingDomFocusHit = null;
+
+  // Filter labels carry the visible count ("AI & Building (12)"). The
+  // announcement needs the short topic name only, then states the filtered
+  // count once (N2).
+  function filterTopicName(text, fallback) {
+    const label = (text || "").replace(/\s*\(\d+\)\s*$/, "").trim();
+    return label || fallback;
+  }
+
+  function writingFilterLabel(key) {
+    for (let i = 0; i < writingDomFilters.length; i++) {
+      if (writingDomFilters[i].getAttribute("data-writing-filter") === key) {
+        return filterTopicName(writingDomFilters[i].textContent, key);
+      }
+    }
+    return key;
+  }
+
+  function announceWritingFilter(key, label) {
+    const count = getFilteredEssays().length;
+    announce(`Writing filter: ${label || writingFilterLabel(key)}. ${count} article${count === 1 ? "" : "s"}.`);
+  }
+
+  // One writer for the topic filter: the canvas chips, the DOM buttons and the
+  // mobile chips all go through here, so the two representations cannot drift.
+  function applyWritingFilter(key) {
+    if (!key) return;
+    state.topicFilter = key;
+    const slot = getActiveSlot();
+    if (slot && slot.view === "writing") {
+      slot.scrollY = 0;
+      slot.scrollTargetY = 0;
+      slot.bufferOriginY = 0;
+      slot.dirty = true;
+    }
+    state.scrollByView.writing = 0;
+    syncWritingDom();
+  }
+
+  function writingItemScreenRect(slot, hitId) {
+    let yMin = Infinity;
+    let yMax = -Infinity;
+    for (let i = 0; i < slot.hitRegions.length; i++) {
+      const r = slot.hitRegions[i];
+      if (r.id !== hitId) continue;
+      if (r.yMin < yMin) yMin = r.yMin;
+      if (r.yMax > yMax) yMax = r.yMax;
+    }
+    if (yMin === Infinity) return null;
+    // Same view units the shader uses (see the hover rect in the render loop).
+    const scrollOff = slot.scrollY - slot.bufferOriginY;
+    return { top: yMin - scrollOff, bottom: yMax - scrollOff };
+  }
+
+  function writingScrollTo(slot, target) {
+    const maxY = Math.max(0, slot.maxScrollY);
+    const next = Math.max(0, Math.min(maxY, Math.round(target)));
+    slot.scrollTargetY = next;
+    if (!prefersReducedMotion) return;
+    // No animated scroll under reduced motion: jump, then refresh everything the
+    // tick's scroll branch would have refreshed. The buffer origin matters: it
+    // picks which slice the shader shows, and a jump can land outside it.
+    slot.scrollY = next;
+    if (needsBufferRecenter(slot)) {
+      recenterBufferOrigin(slot);
+      slot.dirty = true;
+    } else {
+      syncSlotScrollUniform(slot);
+    }
+    updateScrollProgressUI(slot);
+    forceRenderOnce = true;
+  }
+
+  function mirrorWritingFocus(hitId) {
+    if (!hitId || state.view !== "writing") return;
+    const changed = state.hoveredHitId !== hitId;
+    writingDomFocusHit = hitId;
+    state.hoveredHitId = hitId;
+    const slot = getActiveSlot();
+    if (slot && slot.view === "writing") {
+      // The canvas is the only visible copy: bring the focused row on screen.
+      const desiredTop = 260;
+      const rect = writingItemScreenRect(slot, hitId);
+      if (rect) {
+        if (rect.top < 80 || rect.bottom > VIEW_H - 220) {
+          writingScrollTo(slot, slot.scrollTargetY + (rect.top - desiredTop));
+        }
+      } else {
+        const anchor = slot.itemAnchors[hitId];
+        if (typeof anchor === "number") writingScrollTo(slot, anchor - desiredTop);
+      }
+    }
+    // A hover only repaints when it appears or disappears, so a move between two
+    // rows needs its own frame: the reduced-motion loop is otherwise static.
+    if (changed) forceRenderOnce = true;
+  }
+
+  function releaseWritingFocus() {
+    if (writingDomFocusHit && state.hoveredHitId === writingDomFocusHit) state.hoveredHitId = null;
+    writingDomFocusHit = null;
+  }
+
+  function renderWritingDomList() {
+    if (!writingDomList) return;
+    writingDomList.innerHTML = "";
+    getFilteredEssays().forEach((essay) => {
+      const nodeId = `essay-${essay.id}`;
+      const li = document.createElement("li");
+      const link = document.createElement("a");
+      link.href = essay.url;
+      link.textContent = essay.title;
+      link.addEventListener("focus", () => mirrorWritingFocus(nodeId));
+      link.addEventListener("blur", releaseWritingFocus);
+      link.addEventListener("click", (event) => {
+        // A plain click opens the in-page reader, exactly like the canvas row;
+        // modified clicks keep the real article URL.
+        if (event.defaultPrevented || event.button !== 0) return;
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        if (!CAMPUS_NODES[nodeId]) return;
+        event.preventDefault();
+        releaseWritingFocus();
+        travelToNode(nodeId);
+      });
+      const meta = document.createElement("span");
+      meta.textContent = ` ${essay.date} · ${essay.readTime} · ${essay.tag}`;
+      const excerpt = document.createElement("span");
+      excerpt.textContent = ` ${essay.excerpt}`;
+      li.appendChild(link);
+      li.appendChild(meta);
+      li.appendChild(excerpt);
+      writingDomList.appendChild(li);
+    });
+  }
+
+  function syncWritingDomFilterState() {
+    writingDomFilters.forEach((btn) => {
+      const isActive = btn.getAttribute("data-writing-filter") === state.topicFilter;
+      btn.setAttribute("aria-pressed", isActive ? "true" : "false");
+    });
+    if (writingDomCount) {
+      const count = getFilteredEssays().length;
+      writingDomCount.textContent = `${count} ${count === 1 ? "article" : "articles"}.`;
+    }
+  }
+
+  // Only the current Writing view at desktop widths exposes the panel: on
+  // phones the mobile layer is the operable DOM, and behind a reader the stage
+  // is isolated (setReaderIsolation), so the list must leave the tree too.
+  function syncWritingDom() {
+    if (!writingDom) return;
+    const active = state.view === "writing" && !isMobileViewport();
+    if (!active) {
+      releaseWritingFocus();
+      writingDom.setAttribute("hidden", "");
+      writingDom.setAttribute("inert", "");
+      writingDomKey = "";
+      return;
+    }
+    writingDom.removeAttribute("hidden");
+    writingDom.removeAttribute("inert");
+    const key = `${state.topicFilter}:${ESSAYS.length}`;
+    if (key !== writingDomKey) {
+      writingDomKey = key;
+      renderWritingDomList();
+    }
+    syncWritingDomFilterState();
+  }
+
+  writingDomFilters.forEach((btn) => {
+    const key = btn.getAttribute("data-writing-filter");
+    btn.addEventListener("focus", () => mirrorWritingFocus(`filter-${key}`));
+    btn.addEventListener("blur", releaseWritingFocus);
+    btn.addEventListener("click", () => {
+      if (!key || key === state.topicFilter) return;
+      applyWritingFilter(key);
+      announceWritingFilter(key);
+    });
+  });
+
+  // =========================================================================
   // 6B. ADAPTIVE MOBILE EDITORIAL LAYER (< 768px)
   //     Crisp Retina native UI over the live WebGL architectural survey grid
   // =========================================================================
@@ -1798,10 +2192,16 @@ export function bootCampusFloor() {
       const wrap = document.createElement("div");
       wrap.className = "mob-home-wrap";
 
-      const h1 = document.createElement("h1");
-      h1.className = "mob-hero-title";
-      h1.innerHTML = "GOOD WORK<br>HAPPENS<br>BETWEEN.";
-      wrap.appendChild(h1);
+      // One h1 per view (A11Y-08): the clipped intro keeps it, so the visible
+      // mobile hero is a level-2 heading with the readable sentence-case name
+      // (its <br> markup has no whitespace for AT to split on).
+      const hero = document.createElement("p");
+      hero.className = "mob-hero-title";
+      hero.setAttribute("role", "heading");
+      hero.setAttribute("aria-level", "2");
+      hero.setAttribute("aria-label", "Good work happens between.");
+      hero.innerHTML = "GOOD WORK<br>HAPPENS<br>BETWEEN.";
+      wrap.appendChild(hero);
 
       const rule = document.createElement("div");
       rule.className = "mob-rule";
@@ -1810,15 +2210,21 @@ export function bootCampusFloor() {
       const list = document.createElement("div");
       list.className = "mob-index-list";
       const rows = [
-        { num: "01", label: "Writing", trail: `${String(ESSAYS.length).padStart(2, "0")} →`, target: "writing" },
-        { num: "02", label: "Experiments", trail: `${String(EXPERIMENTS.length).padStart(2, "0")} →`, target: "experiments" },
-        { num: "03", label: "About", trail: "→", target: "about" }
+        { num: "01", label: "Writing", detail: `, ${ESSAYS.length} ${ESSAYS.length === 1 ? "article" : "articles"}`, trail: `${String(ESSAYS.length).padStart(2, "0")} →`, target: "writing" },
+        { num: "02", label: "Experiments", detail: `, ${EXPERIMENTS.length} ${EXPERIMENTS.length === 1 ? "project" : "projects"}`, trail: `${String(EXPERIMENTS.length).padStart(2, "0")} →`, target: "experiments" },
+        { num: "03", label: "About", detail: "", trail: "→", target: "about" }
       ];
       rows.forEach((r) => {
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "mob-index-row";
-        btn.innerHTML = `<span class="mob-index-num">${r.num}</span><span class="mob-index-label">${r.label}</span><span class="mob-index-trail">${r.trail}</span>`;
+        btn.innerHTML = `<span class="mob-index-num" aria-hidden="true">${r.num}</span><span class="mob-index-label">${r.label}</span><span class="mob-index-trail" aria-hidden="true">${r.trail}</span>`;
+        if (r.detail) {
+          const detail = document.createElement("span");
+          detail.className = "sr-only";
+          detail.textContent = r.detail;
+          btn.appendChild(detail);
+        }
         btn.addEventListener("click", () => travelToNode(r.target));
         list.appendChild(btn);
       });
@@ -1827,7 +2233,7 @@ export function bootCampusFloor() {
     } else if (view === "writing") {
       const head = document.createElement("div");
       head.className = "mob-section-head";
-      head.innerHTML = `<h1 class="mob-section-title">Writing</h1><span class="mob-section-count">${ESSAYS.length} Notes</span>`;
+      head.innerHTML = `<h2 class="mob-section-title">Writing</h2><span class="mob-section-count">${ESSAYS.length} Notes</span>`;
       inner.appendChild(head);
 
       const aiCount = ESSAYS.filter((e) => e.topics && e.topics.includes("ai")).length;
@@ -1846,9 +2252,12 @@ export function bootCampusFloor() {
         b.textContent = f.label;
         b.addEventListener("click", () => {
           if (state.topicFilter === f.key) return;
-          state.topicFilter = f.key;
+          applyWritingFilter(f.key);
           renderMobileLayer("writing");
           mobileLayer.scrollTop = 0;
+          const activeChip = mobileLayer.querySelector(".mob-filter-btn.is-active");
+          if (activeChip) activeChip.focus({ preventScroll: true });
+          announceWritingFilter(f.key, filterTopicName(f.label, f.key));
         });
         fbar.appendChild(b);
       });
@@ -1857,19 +2266,33 @@ export function bootCampusFloor() {
       const items = getFilteredEssays();
       items.forEach((essay, idx) => {
         const num = String(idx + 1).padStart(2, "0");
-        const card = document.createElement("button");
-        card.type = "button";
+        // A11Y-09: the title is an h3 that holds a real link, and the link
+        // stretches over the whole card (see .mob-article-card) so the hit area
+        // and every tap target stay exactly as they were. The accessible name is
+        // the title alone, not the 286-character card text.
+        const card = document.createElement("div");
         card.className = "mob-article-card";
-        card.innerHTML = `<div class="mob-article-meta"><span>${num} · ${essay.date} · ${essay.tag}</span><span>${essay.readTime}</span></div><div class="mob-article-title"></div><div class="mob-article-excerpt"></div>`;
-        card.querySelector(".mob-article-title").textContent = essay.title;
+        card.innerHTML = `<div class="mob-article-meta"><span>${num} · ${essay.date} · ${essay.tag}</span><span>${essay.readTime}</span></div><h3 class="mob-article-title"></h3><div class="mob-article-excerpt"></div>`;
+        const heading = card.querySelector(".mob-article-title");
+        const link = document.createElement("a");
+        link.className = "mob-article-link";
+        link.href = essay.url;
+        link.textContent = essay.title;
+        heading.appendChild(link);
         card.querySelector(".mob-article-excerpt").textContent = essay.excerpt;
-        card.addEventListener("click", () => travelToNode(`essay-${essay.id}`));
+        link.addEventListener("click", (event) => {
+          // Plain clicks open the in-page reader exactly like the canvas row;
+          // modified clicks keep the real article URL.
+          if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+          event.preventDefault();
+          travelToNode(`essay-${essay.id}`);
+        });
         inner.appendChild(card);
       });
     } else if (view === "experiments") {
       const head = document.createElement("div");
       head.className = "mob-section-head";
-      head.innerHTML = `<h1 class="mob-section-title">Experiments</h1><span class="mob-section-count">${String(EXPERIMENTS.length).padStart(2, "0")} ${EXPERIMENTS.length === 1 ? "Project" : "Projects"}</span>`;
+      head.innerHTML = `<h2 class="mob-section-title">Experiments</h2><span class="mob-section-count">${String(EXPERIMENTS.length).padStart(2, "0")} ${EXPERIMENTS.length === 1 ? "Project" : "Projects"}</span>`;
       inner.appendChild(head);
 
       const lead = document.createElement("p");
@@ -1921,7 +2344,7 @@ export function bootCampusFloor() {
     } else if (view === "about") {
       const head = document.createElement("div");
       head.className = "mob-section-head";
-      head.innerHTML = `<h1 class="mob-section-title">About</h1><span class="mob-section-count">Indonesia</span>`;
+      head.innerHTML = `<h2 class="mob-section-title">About</h2><span class="mob-section-count">Indonesia</span>`;
       inner.appendChild(head);
 
       const p1 = document.createElement("p");
@@ -1997,6 +2420,7 @@ export function bootCampusFloor() {
         renderSlot(active, true);
       }
     }
+    syncWritingDom();
   }
 
   // =========================================================================
@@ -2013,8 +2437,15 @@ export function bootCampusFloor() {
       ? ((targetNode.essayIdx ?? 0) >= (prevNode.essayIdx ?? 0) ? "next" : "prev")
       : null;
     const wasReaderVisible = state.nativeReaderOpen;
+    const willOpenReader = Boolean(
+      targetNode.essay && (targetNode.view === "essay" || targetNode.view === "resume")
+    );
 
-    deactivateNativeReader(slideDir);
+    if (willOpenReader && !wasReaderVisible) rememberReaderOpener();
+    deactivateNativeReader(slideDir, {
+      restoreFocus: !willOpenReader,
+      focusView: targetNode.view === "resume" ? "about" : targetNode.view
+    });
     const outgoing = getActiveSlot();
     const incoming = getStandbySlot();
 
@@ -2169,6 +2600,14 @@ export function bootCampusFloor() {
   let canvasRect = canvas.getBoundingClientRect();
   let forceRenderOnce = true;
 
+  // React to a system reduced-motion change made after load (A11Y-29).
+  if (reducedMotionQuery && typeof reducedMotionQuery.addEventListener === "function") {
+    reducedMotionQuery.addEventListener("change", (event) => {
+      prefersReducedMotion = event.matches;
+      forceRenderOnce = true;
+    });
+  }
+
   function refreshCanvasRect() {
     canvasRect = canvas.getBoundingClientRect();
     forceRenderOnce = true;
@@ -2228,7 +2667,7 @@ export function bootCampusFloor() {
 
   function addScrollImpulse(deltaPx) {
     if (state.nativeReaderOpen && readerLayer) {
-      readerLayer.scrollBy({ top: deltaPx, behavior: "smooth" });
+      readerLayer.scrollBy({ top: deltaPx, behavior: prefersReducedMotion ? "auto" : "smooth" });
       return;
     }
     if (state.dolly.progress < 0.68) return;
@@ -2320,7 +2759,11 @@ export function bootCampusFloor() {
     const b = document.getElementById("ctrl-theme");
     if (b) {
       b.textContent = pal.nextLabel;
-      b.setAttribute("aria-pressed", String(next !== "light"));
+      // Keep the pre-existing "not the light theme" emphasis without aria-pressed.
+      b.classList.toggle("is-selected", next !== "light");
+      b.removeAttribute("aria-pressed");
+      b.setAttribute("aria-label", `Theme: ${THEME_NAMES[next] || pal.nextLabel}. Change to ${pal.nextLabel}.`);
+      if (persist) announce(`Theme: ${THEME_NAMES[next] || pal.nextLabel}. Change to ${pal.nextLabel}.`);
     }
     targetBg.setHex(pal.bg);
     targetLineColor.setHex(pal.line);
@@ -2659,6 +3102,32 @@ export function bootCampusFloor() {
     });
   }
 
+  const ACTIVATABLE_TARGET_SELECTOR = [
+    "button",
+    "a[href]",
+    "summary",
+    "input",
+    "textarea",
+    "select",
+    "[contenteditable='']",
+    "[contenteditable='true']",
+    "[role='button']",
+    "[role='link']",
+    "[role='checkbox']",
+    "[role='radio']",
+    "[role='switch']",
+    "[role='tab']",
+    "[role='menuitem']",
+    "[role='option']",
+    "[role='textbox']",
+    "[role='slider']",
+    "[role='combobox']"
+  ].join(", ");
+
+  function isInteractiveTarget(target) {
+    return target instanceof Element && Boolean(target.closest(ACTIVATABLE_TARGET_SELECTOR));
+  }
+
   window.addEventListener("keydown", (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     const tag = (e.target && e.target.tagName) || "";
@@ -2674,14 +3143,16 @@ export function bootCampusFloor() {
     } else if (state.nativeReaderOpen && readerLayer) {
       if (e.key === "j" || e.key === "J") {
         e.preventDefault();
-        readerLayer.scrollBy({ top: 160, behavior: "smooth" });
+        readerLayer.scrollBy({ top: 160, behavior: prefersReducedMotion ? "auto" : "smooth" });
       } else if (e.key === "k" || e.key === "K") {
         e.preventDefault();
-        readerLayer.scrollBy({ top: -160, behavior: "smooth" });
+        readerLayer.scrollBy({ top: -160, behavior: prefersReducedMotion ? "auto" : "smooth" });
       } else if (e.key === " ") {
+        // Space belongs to the focused control (button/link), never to the page.
+        if (isInteractiveTarget(e.target)) return;
         e.preventDefault();
         const page = Math.round(window.innerHeight * 0.74);
-        readerLayer.scrollBy({ top: e.shiftKey ? -page : page, behavior: "smooth" });
+        readerLayer.scrollBy({ top: e.shiftKey ? -page : page, behavior: prefersReducedMotion ? "auto" : "smooth" });
       } else if (e.key === "]") {
         e.preventDefault();
         scrollToChapter(Math.min(currentHeadings.length - 1, activeChapterIdx + 1));

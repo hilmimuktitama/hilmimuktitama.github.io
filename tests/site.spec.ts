@@ -102,13 +102,14 @@ test.describe("campus home", () => {
 
     await expect(html).toHaveAttribute("data-theme", "light");
     await expect(themeButton).toHaveText("Paper");
-    await expect(themeButton).toHaveAttribute("aria-pressed", "false");
+    await expect(themeButton).toHaveAttribute("aria-label", "Theme: Light. Change to Paper.");
+    await expect(themeButton).not.toHaveAttribute("aria-pressed");
     await expect(themeColor).toHaveAttribute("content", "#ffffff");
 
     await themeButton.click();
     await expect(html).toHaveAttribute("data-theme", "paper");
     await expect(themeButton).toHaveText("Dark");
-    await expect(themeButton).toHaveAttribute("aria-pressed", "true");
+    await expect(themeButton).toHaveAttribute("aria-label", "Theme: Paper. Change to Dark.");
     await expect(themeColor).toHaveAttribute("content", "#f6f1e7");
     expect(await page.evaluate(() => localStorage.getItem("campus-surface"))).toBe("paper");
 
@@ -121,7 +122,7 @@ test.describe("campus home", () => {
     await themeButton.click();
     await expect(html).toHaveAttribute("data-theme", "light");
     await expect(themeButton).toHaveText("Paper");
-    await expect(themeButton).toHaveAttribute("aria-pressed", "false");
+    await expect(themeButton).toHaveAttribute("aria-label", "Theme: Light. Change to Paper.");
     await expect(themeColor).toHaveAttribute("content", "#ffffff");
 
     for (const [node, crumb] of [
@@ -131,16 +132,16 @@ test.describe("campus home", () => {
     ] as const) {
       await page.locator(`[data-nav-node="${node}"]`).click();
       await expect(page).toHaveURL(new RegExp(`#${node}$`));
-      await expect(page.locator(`[data-nav-node="${node}"]`)).toHaveAttribute("aria-pressed", "true");
+      await expect(page.locator(`[data-nav-node="${node}"]`)).toHaveAttribute("aria-current", "page");
       await expect(page.locator("#crumb-title")).toHaveText(`\u00b7 ${crumb}`);
     }
 
     await page.locator("#crumb-home").click();
     expect(new URL(page.url()).hash).toBe("");
-    await expect(page.locator('[data-nav-node="home"]')).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator('[data-nav-node="home"]')).toHaveAttribute("aria-current", "page");
 
     await page.goto("/#experiments", { waitUntil: "networkidle" });
-    await expect(page.locator('[data-nav-node="experiments"]')).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator('[data-nav-node="experiments"]')).toHaveAttribute("aria-current", "page");
     await expect(page.locator("#crumb-title")).toHaveText("\u00b7 Experiments");
 
     await expectNoHorizontalOverflow(page);
@@ -192,7 +193,7 @@ test.describe("campus home", () => {
     await expect(page).toHaveURL(/#writing$/);
     await expect(reader).not.toHaveClass(/is-active/);
     await expect(page.locator("#reader-size-group")).toHaveClass(/is-hidden/);
-    await expect(page.locator('[data-nav-node="writing"]')).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator('[data-nav-node="writing"]')).toHaveAttribute("aria-current", "page");
 
     await page.goto(`/#essay/${essay.slug}`, { waitUntil: "networkidle" });
     await expect(reader).toHaveClass(/is-active/);
@@ -208,7 +209,7 @@ test.describe("campus home", () => {
     const errors = watchErrors(page);
 
     await page.goto("/#about", { waitUntil: "networkidle" });
-    await expect(page.locator('[data-nav-node="about"]')).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator('[data-nav-node="about"]')).toHaveAttribute("aria-current", "page");
     await expect(page.locator("#map-node-resume")).toHaveCount(1);
 
     await page.locator("#map-node-resume").click();
@@ -231,7 +232,7 @@ test.describe("campus home", () => {
     await page.keyboard.press("Escape");
     await expect(page).toHaveURL(/#about$/);
     await expect(reader).not.toHaveClass(/is-active/);
-    await expect(page.locator('[data-nav-node="about"]')).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator('[data-nav-node="about"]')).toHaveAttribute("aria-current", "page");
 
     await page.goto("/#resume", { waitUntil: "networkidle" });
     await expect(reader).toHaveClass(/is-active/);
@@ -253,7 +254,7 @@ test.describe("campus home", () => {
     await page.keyboard.press("Escape");
     await expect(page).toHaveURL(/#experiments$/);
     await expect(reader).not.toHaveClass(/is-active/);
-    await expect(page.locator('[data-nav-node="experiments"]')).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator('[data-nav-node="experiments"]')).toHaveAttribute("aria-current", "page");
 
     await page.locator('[data-nav-node="writing"]').click();
     await expect(page).toHaveURL(/#writing$/);
@@ -266,7 +267,7 @@ test.describe("campus home", () => {
     await page.goBack();
     await expect(page).toHaveURL(/#writing$/);
     await expect(reader).not.toHaveClass(/is-active/);
-    await expect(page.locator('[data-nav-node="writing"]')).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator('[data-nav-node="writing"]')).toHaveAttribute("aria-current", "page");
 
     expectNoRuntimeErrors(errors, "campus history");
   });
@@ -304,7 +305,7 @@ test.describe("campus home", () => {
     await expect(layer).toHaveClass(/is-active/);
     await expect(layer.locator(".mob-hero-title")).toHaveText(/GOOD WORK/i);
     await expect(layer.locator(".mob-index-row")).toHaveCount(3);
-    await expect(page.locator('[data-nav-node="home"]')).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator('[data-nav-node="home"]')).toHaveAttribute("aria-current", "page");
     await expectNoHorizontalOverflow(page);
 
     await layer.getByRole("button", { name: /Writing/i }).click();

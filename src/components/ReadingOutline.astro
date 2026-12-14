@@ -20,8 +20,8 @@ const idPrefix = "reading-outline";
 ---
 
 {showOutline && (
-  <aside class="reading-outline">
-    <nav class="reading-outline-desktop" aria-labelledby={`${idPrefix}-desktop-label`}>
+  <aside class="reading-outline" aria-label={label}>
+    <nav class="reading-outline-desktop" aria-label={label}>
       <p class="reading-outline-label" id={`${idPrefix}-desktop-label`}>{label}</p>
       <ol>
         {outlineHeadings.map((heading) => (

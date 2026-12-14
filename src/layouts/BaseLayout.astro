@@ -136,7 +136,7 @@ const structuredDataJson = structuredData
   </head>
   <body class:list={["common-ground", { "ground-home": immersive }, bodyClass]}>
     <div class="site-shell">
-      <a class="skip-link" href="#main-content">Skip to main content</a>
+      <a class="skip-link" href={immersive ? "#campus-intro" : "#main-content"}>Skip to main content</a>
       <GroundHeader />
       <script is:inline>
         (() => {
@@ -176,8 +176,7 @@ const structuredDataJson = structuredData
               themeColor.content = themeColor.dataset[theme] || "#ffffff";
             }
             const next = nextSurface(theme);
-            toggle.setAttribute("aria-pressed", String(theme !== "light"));
-            toggle.setAttribute("aria-label", `Switch to ${surfaceLabels[next]} theme`);
+            toggle.setAttribute("aria-label", `Theme: ${surfaceLabels[theme]}. Change to ${surfaceLabels[next]}.`);
             if (label) label.textContent = surfaceLabels[next];
           };
 

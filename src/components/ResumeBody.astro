@@ -28,7 +28,7 @@ const slugify = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, "-
     <p class="lede">
       Technical program leader with 7+ years across technical program management, product management and QA engineering in B2B SaaS and digital identity. I lead portfolios of cross-functional programs from ambiguous goals through roadmaps, dependency plans, risk resolution and rollout.
     </p>
-    <div class="resume-actions" aria-label="Resume actions">
+    <div class="resume-actions" role="group" aria-label="Resume actions">
       <a class="resume-action resume-action-primary" href={`mailto:${CONTACT_EMAIL}`}>Email me <GroundArrow /></a>
       <a class="resume-action" href={withBase(RESUME_PDF_PATH)} download>Download PDF</a>
       {context === "page" ? (
@@ -181,6 +181,13 @@ const slugify = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, "-
     opacity: 0.88;
     background: var(--ink);
     color: var(--primary-button-ink);
+  }
+
+  /* A11Y-12: the inherited ring colour is currentColor (the button ink), which
+     is invisible against the page. Draw the ring in the page ink instead. */
+  .resume-action-primary:focus-visible {
+    outline: 3px solid var(--ink);
+    outline-offset: 6px;
   }
 
   .resume-actions .external-link {

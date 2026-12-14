@@ -76,6 +76,43 @@ body.campus-cinema-home .ground-footer {
   border: 0;
 }
 
+/* Skip-link target: focus must land here with no visible change (the section is clipped) */
+#campus-intro {
+  outline: none;
+}
+
+/* Polite view-change announcer: invisible, but still in the accessibility tree. */
+.campus-live-region {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* A11Y-09: real DOM twin of the canvas Writing list. Kept visually hidden at
+   every size (the canvas is the only visible copy); keyboard focus inside it is
+   mirrored into the canvas hover highlight, so it stays discoverable. */
+.writing-dom {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.writing-dom[hidden] {
+  display: none;
+}
+
 .font-mono-quiet {
   font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 }
@@ -215,6 +252,11 @@ body.campus-cinema-home .ground-footer {
   letter-spacing: -0.028em;
   text-transform: uppercase;
   color: var(--cinema-ink-primary);
+}
+
+/* Programmatic focus target only (tabindex="-1"): no ring after a mouse/touch open. */
+#essay-reader-layer .essay-title:focus {
+  outline: none;
 }
 
 .essay-meta {
@@ -399,6 +441,30 @@ body.campus-cinema-home .ground-footer {
   line-height: 1.55;
 }
 
+/* Keyboard-reachable table scroll container (mirrors .prose .table-scroll).
+   The wrapper scrolls; the table keeps its own box, so the reader looks unchanged.
+   The wrapper inherits the table's own font size so its 1.85em margins match the
+   margins the bare table used to contribute. */
+.essay-body .table-scroll {
+  margin: 1.85em 0;
+  max-width: 100%;
+  overflow-x: auto;
+  font-size: 0.78em;
+}
+
+.essay-body .table-scroll > table {
+  display: table;
+  overflow: visible;
+  width: auto;
+  margin: 0;
+  font-size: 1em;
+}
+
+.essay-body .table-scroll:focus-visible {
+  outline: 2px solid var(--cinema-ink-primary);
+  outline-offset: 5px;
+}
+
 .essay-body th,
 .essay-body td {
   padding: 10px 14px 10px 0;
@@ -482,7 +548,12 @@ body.campus-cinema-home .ground-footer {
 .essay-jump-btn:hover,
 .essay-jump-btn:focus-visible {
   transform: translateX(8px);
-  outline: none;
+}
+
+/* A11Y-10: the shift alone is not a perimeter indicator; add the keyboard ring. */
+.essay-jump-btn:focus-visible {
+  outline: 2px solid var(--cinema-ink-primary);
+  outline-offset: 3px;
 }
 
 .essay-jump-kicker {
@@ -537,6 +608,19 @@ body.campus-cinema-home .ground-footer {
   background: transparent;
   border: 0;
   cursor: pointer;
+}
+
+/* Invisible hit-area extension (WCAG 2.5.8): the visible 1.5px bar and the tick's
+   own box stay exactly as drawn; only the pointer/touch target grows to 24px tall. */
+.chapter-tick::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 24px;
+  min-width: 24px;
+  transform: translateY(-50%);
 }
 
 .chapter-tick-bar {
@@ -606,6 +690,17 @@ body.is-focus-reading #chapter-rail:hover {
   opacity: 1 !important;
 }
 
+/* A11Y-11: a keyboard-focused control inside a dimmed corner restores that
+   corner (and the tick rail) for as long as it holds keyboard focus. Scoped to
+   :has(:focus-visible) so mouse, tap and post-click focus change nothing. */
+body.is-focus-reading .chrome-tl:has(:focus-visible),
+body.is-focus-reading .chrome-tr:has(:focus-visible),
+body.is-focus-reading .chrome-bl:has(:focus-visible),
+body.is-focus-reading .chrome-br:has(:focus-visible),
+body.is-focus-reading #chapter-rail.is-visible:has(:focus-visible) {
+  opacity: 1 !important;
+}
+
 .chrome-tl {
   position: fixed;
   top: 24px;
@@ -656,6 +751,28 @@ body.is-focus-reading #chapter-rail:hover {
   display: inline-flex;
   align-items: center;
   gap: 10px;
+}
+
+/* Invisible hit-area extension (WCAG 2.5.8): each stepper glyph keeps its own box
+   and position; a transparent pseudo-element gives it a 24x24 pointer target, grown
+   away from its neighbour so the two targets never overlap. */
+#ctrl-size-down::before,
+#ctrl-size-up::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 24px;
+  min-height: 24px;
+  height: 100%;
+  transform: translateY(-50%);
+}
+
+#ctrl-size-down::before {
+  right: 0;
+}
+
+#ctrl-size-up::before {
+  left: 0;
 }
 
 .reader-size-group.is-hidden {
@@ -764,10 +881,16 @@ body.is-focus-reading #chapter-rail:hover {
   display: none;
 }
 
-.plain-btn:hover,
+.plain-btn:hover {
+  color: var(--cinema-ink-primary);
+}
+
+/* A11Y-10: keyboard focus keeps the 1px underline and adds the 2px perimeter
+   indicator. Ink primary is ≥3:1 on every ground (light, paper, dark). */
 .plain-btn:focus-visible {
   color: var(--cinema-ink-primary);
-  outline: none;
+  outline: 2px solid var(--cinema-ink-primary);
+  outline-offset: 3px;
 }
 
 .plain-btn::after {
@@ -785,11 +908,15 @@ body.is-focus-reading #chapter-rail:hover {
 
 .plain-btn:hover::after,
 .plain-btn:focus-visible::after,
-.plain-btn[aria-pressed="true"]::after {
+.plain-btn[aria-pressed="true"]::after,
+.plain-btn[aria-current="page"]::after,
+.plain-btn.is-selected::after {
   transform: scaleX(1);
 }
 
-.plain-btn[aria-pressed="true"] {
+.plain-btn[aria-pressed="true"],
+.plain-btn[aria-current="page"],
+.plain-btn.is-selected {
   color: var(--cinema-ink-primary);
   font-weight: 600;
 }
@@ -868,8 +995,12 @@ body.no-webgl .campus-sr-only li a + a {
     left: 16px;
     bottom: calc(8px + env(safe-area-inset-bottom, 0px));
     gap: 10px;
+    /* Stay clear of the bottom-right controls. When enlarged text makes the section
+       nav wider than this, the nav wraps inside its own bar instead of overprinting
+       the Paper control; at default text size it fits on one line as before. */
+    max-width: calc(100vw - 81px);
   }
-  .campus-nav { gap: 12px; }
+  .campus-nav { gap: 12px; flex-wrap: wrap; justify-content: flex-start; }
   .chrome-br {
     right: 16px;
     bottom: calc(8px + env(safe-area-inset-bottom, 0px));
@@ -963,11 +1094,21 @@ body.no-webgl .campus-sr-only li a + a {
   margin: 0;
   font-family: 'Hanken Grotesk', sans-serif;
   font-weight: 900;
-  font-size: clamp(2.65rem, 11.4vw, 3.65rem);
+  font-size: clamp(42.4px, 11.4vw, 3.65rem);
   line-height: 0.96;
   letter-spacing: -0.036em;
   text-transform: uppercase;
   color: var(--cinema-ink-primary);
+  overflow-wrap: break-word;
+}
+
+/* The hero is a paragraph so the page keeps a single <h1> (the sr-only intro).
+   .common-ground h1 used to win the font-family/weight cascade for it: keep the
+   same computed typography so the visible hero stays pixel-identical. */
+.common-ground .mob-hero-title {
+  font-family: Hanken, Arial, sans-serif;
+  font-weight: 700;
+  text-wrap: balance;
 }
 
 .mob-rule {
@@ -1083,6 +1224,7 @@ body.no-webgl .campus-sr-only li a + a {
 }
 
 .mob-article-card {
+  position: relative;
   width: 100%;
   display: flex;
   flex-direction: column;
@@ -1094,7 +1236,32 @@ body.no-webgl .campus-sr-only li a + a {
   text-align: left;
   cursor: pointer;
   color: var(--cinema-ink-primary);
+  text-decoration: none;
   transition: transform 0.2s ease, opacity 0.18s ease;
+}
+
+/* A11Y-09: the card is a div whose title holds the link; the link's ::after
+   stretches over the card so the whole card stays one tap target with the same
+   hit box as the old button. */
+.mob-article-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.mob-article-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+/* The legacy shell rule `a:hover { text-decoration: underline }` would underline
+   the title on hover; the card never showed an underline. */
+.mob-article-card:hover,
+.mob-article-card:focus,
+.mob-article-card:active,
+.mob-article-link:hover,
+.mob-article-link:focus {
+  text-decoration: none;
 }
 
 .mob-article-card:active {
@@ -1122,6 +1289,14 @@ body.no-webgl .campus-sr-only li a + a {
   letter-spacing: -0.018em;
   text-transform: uppercase;
   color: var(--cinema-ink-primary);
+}
+
+/* A11Y-09: the Writing card title is an <h3> inside its link. `.common-ground
+   h3` outranks the class on font-family/weight, so restate them here to keep the
+   rendered title identical. */
+#mobile-campus-layer .mob-article-title {
+  font-family: 'Hanken Grotesk', sans-serif;
+  font-weight: 800;
 }
 
 .mob-article-excerpt {

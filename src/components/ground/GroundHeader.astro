@@ -11,7 +11,7 @@ const current = (path: string) => Astro.url.pathname.startsWith(withBase(path)) 
     <a href={withBase('/work/')} aria-current={current('/work/')}>Experiments</a>
     <a href={withBase('/resume/')} aria-current={current('/resume/')}>Resume</a>
     <a href={withBase('/contact/')} aria-current={current('/contact/')}>Contact</a>
-    <button class="theme-toggle" type="button" data-theme-toggle hidden aria-pressed="false" aria-label="Switch to Paper theme">
+    <button class="theme-toggle" type="button" data-theme-toggle hidden aria-label="Theme: Light. Change to Paper.">
       <span class="theme-toggle-label" data-theme-label>Paper</span>
     </button>
   </nav>

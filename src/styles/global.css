@@ -311,6 +311,12 @@ img { display: block; max-width: 100%; height: auto; }
 .prose pre code { padding: 0; background: transparent; font-size: 0.82rem; overflow-wrap: normal; color: inherit; }
 .prose pre span { color: var(--code-ink) !important; }
 .prose table { display: block; border-collapse: collapse; max-width: 100%; width: 100%; overflow-x: auto; margin: 2rem 0; font-family: Hanken, Arial, sans-serif; font-size: 0.9rem; }
+/* Keyboard-reachable table scroll container (see scripts/markdown-document-a11y.mjs).
+   The wrapper owns the horizontal scroll so a focused table can be panned with the
+   arrow keys. The table keeps its own box, so nothing moves on screen. */
+.prose .table-scroll { margin: 2rem 0; max-width: 100%; overflow-x: auto; }
+.prose .table-scroll > table { display: table; overflow: visible; width: auto; margin: 0; }
+.prose .table-scroll:focus-visible { outline: 2px solid var(--focus); outline-offset: 5px; }
 .prose th, .prose td { padding: 0.8rem; border-bottom: 1px solid var(--rule); text-align: left; vertical-align: top; min-width: 8rem; }
 .prose th { font-family: var(--mono); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
 .prose hr { margin: 3rem 0; border: 0; border-top: 1px solid var(--rule); }
@@ -336,6 +342,7 @@ img { display: block; max-width: 100%; height: auto; }
 .prose .project-glance h2 { margin-top: 0; }
 .project-glance dt { margin-top: 1.4rem; font-family: var(--mono); font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 .project-glance dd { margin-top: 0.25rem; }
+.writing-detail-footer .writing-detail-footer-label { font-family: var(--mono); font-weight: 500; }
 .writing-detail-footer { max-width: var(--reading-max); margin: 48px 0 0 236px; padding-top: 24px; border-top: 1px solid var(--rule); }
 .writing-detail-layout:not(.has-reading-outline) + .writing-detail-footer { margin-left: 0; }
 .writing-detail-next { display: flex; justify-content: space-between; gap: 2rem; margin-block: 1rem 1.5rem; font-size: clamp(1.35rem, 2.2vw, 1.95rem); line-height: 1.25; letter-spacing: -0.025em; }
@@ -345,6 +352,7 @@ img { display: block; max-width: 100%; height: auto; }
 /* Resume */
 .resume-page { --content-max: 960px; }
 .resume-hero, .resume-section { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 36px; }
+.resume-hero-body { min-width: 0; }
 .resume-hero { padding: 0 0 8px; }
 .resume-hero h1 { color: var(--ink); font-size: clamp(38px, 4.4vw, 56px); line-height: 1.04; letter-spacing: -0.04em; }
 .resume-hero .role-title { font-family: var(--mono); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; margin-top: 14px; color: var(--muted); }
@@ -483,8 +491,8 @@ img { display: block; max-width: 100%; height: auto; }
   .prose pre code { font-size: 0.75rem; }
   .prose blockquote { padding-left: 1rem; }
   .writing-detail-footer { margin: 3.5rem 0 0; }
-  .resume-hero, .resume-section { grid-template-columns: 1fr; gap: 1.25rem; }
-  .resume-hero h1 { font-size: 2.4rem; }
+  .resume-hero, .resume-section { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+  .resume-hero h1 { font-size: 2.4rem; overflow-wrap: break-word; }
   .resume-hero .role-title { font-size: 11px; }
   .resume-hero .lede { margin-top: 1rem; font-size: 1.0625rem; }
   .resume-section { margin-top: 2.75rem; padding-top: 2rem; }

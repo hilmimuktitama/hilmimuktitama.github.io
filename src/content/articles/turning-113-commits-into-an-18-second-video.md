@@ -12,7 +12,7 @@ tags:
 I spent way too much time tweaking my personal site this year, and then even more time turning 113 commits of its git history into an 18-second video just for fun.
 
 <figure style="margin: 2rem 0;">
-  <video controls playsinline preload="metadata" src="/videos/live-rebuild-16x9.mp4" style="width: 100%; display: block; border-radius: 4px; border: 1px solid var(--rule);"></video>
+  <video controls playsinline preload="metadata" aria-label="113 commits in 18 seconds" src="/videos/live-rebuild-16x9.mp4" style="width: 100%; display: block; border-radius: 4px; border: 1px solid var(--rule);"></video>
   <figcaption style="margin-top: 0.75rem; font-family: var(--mono); font-size: 0.75rem; color: var(--muted);">113 commits in 18 seconds (16:9, sound on).</figcaption>
 </figure>
 

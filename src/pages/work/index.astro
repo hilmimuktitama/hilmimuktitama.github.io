@@ -33,7 +33,7 @@ const formatDate = (date: Date) =>
             <div class="work-entry-body">
               <p class="project-desc">{project.data.description}</p>
               <nav class="project-actions work-entry-actions" aria-label={`${project.data.title} links`}>
-                <a class="row-action" href={withBase(`/work/${getEntrySlug(project)}/`)} aria-label={`Read about ${project.data.title}`}><span class="action-link-label">Read project <GroundArrow /></span></a>
+                <a class="row-action" href={withBase(`/work/${getEntrySlug(project)}/`)} aria-label={`Read project: ${project.data.title}`}><span class="action-link-label">Read project <GroundArrow /></span></a>
                 {project.data.repoUrl && <a class="external-link" href={project.data.repoUrl} target="_blank" rel="noreferrer">Repository <GroundArrow /></a>}
               </nav>
             </div>

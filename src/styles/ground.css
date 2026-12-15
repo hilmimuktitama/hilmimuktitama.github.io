@@ -43,6 +43,7 @@ body.common-ground { background: var(--bg); color: var(--ink); transition: backg
   display: flex;
   align-items: center;
   gap: 24px;
+  flex-wrap: wrap;
   font-size: 13px;
   font-weight: 500;
   white-space: nowrap;

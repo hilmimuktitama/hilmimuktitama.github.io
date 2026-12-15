@@ -534,7 +534,7 @@ check(baseLayoutSource.includes("data-theme"), "base layout should initialize a 
 check(/localStorage\.getItem\((themeKey|"theme")\)/.test(baseLayoutSource), "theme runtime should read the stored visitor preference");
 check(baseLayoutSource.includes("prefers-color-scheme: dark"), "theme runtime should fall back to system dark preference");
 check(baseLayoutSource.includes('class="theme-toggle"'), "header should include a visible theme toggle button");
-check(baseLayoutSource.includes("aria-pressed"), "theme toggle should expose pressed state to assistive technology");
+check(baseLayoutSource.includes("Theme: ${surfaceLabels[theme]}"), "theme toggle should name the current theme state for assistive technology");
 check(globalCssSource.includes('[data-theme="dark"]'), "global CSS should define dark theme token overrides");
 check(globalCssSource.includes("--header-bg"), "global CSS should use a semantic header background token");
 check(globalCssSource.includes("--tag-bg"), "global CSS should use a semantic tag background token");
@@ -620,7 +620,7 @@ check(baseLayoutSource.includes("data-theme"), "base layout initializes a data-t
 check(/localStorage\.getItem\((themeKey|"theme")\)/.test(baseLayoutSource), "theme runtime reads the stored visitor preference");
 check(baseLayoutSource.includes("prefers-color-scheme: dark"), "theme runtime falls back to system dark preference");
 check(baseLayoutSource.includes('class="theme-toggle"'), "header includes a visible theme toggle button");
-check(baseLayoutSource.includes("aria-pressed"), "theme toggle exposes pressed state to assistive technology");
+check(baseLayoutSource.includes("Theme: ${surfaceLabels[theme]}"), "theme toggle names the current theme state for assistive technology");
 check(globalCssSource.includes('[data-theme="dark"]'), "global CSS defines dark theme token overrides");
 check(globalCssSource.includes("--header-bg"), "global CSS uses a semantic header background token");
 check(globalCssSource.includes("--tag-bg"), "global CSS uses a semantic tag background token");

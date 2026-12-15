@@ -32,6 +32,13 @@ const campusPayload = buildCampusPayload(articles, projects);
 const resumeEntries = await getResumeEntries();
 const resumeRole = resumeEntries.find((entry) => entry.data.section === "experience")?.data.title ?? "";
 
+const writingFilters = [
+  { key: "all", label: `All (${campusPayload.essays.length})` },
+  { key: "ai", label: `AI & Building (${campusPayload.essays.filter((essay) => essay.topics.includes("ai")).length})` },
+  { key: "teams", label: `People & Programs (${campusPayload.essays.filter((essay) => essay.topics.includes("teams")).length})` }
+];
+const writingArticleCount = campusPayload.essays.length;
+
 const campusDataJson = JSON.stringify(campusPayload).replace(/[<>&]/g, (ch) => {
   if (ch === "<") return "\\u003c";
   if (ch === ">") return "\\u003e";
@@ -62,65 +69,8 @@ const structuredData = {
     />
   </Fragment>
 
-  <div id="read-progress-bar"></div>
-
-  <!-- Full-Viewport Single-World Growing Architectural Campus Floor -->
-  <div id="stage-wrap" role="img" aria-label="Hilmi Muktitama interactive shadow world">
-    <canvas id="stage-canvas"></canvas>
-  </div>
-
-  <!-- Adaptive Native-DOM Editorial Layer for Mobile Phones (< 768px) -->
-  <main id="mobile-campus-layer" aria-label="Site content"></main>
-
-  <!-- Hybrid Native-DOM Book Reader (Activates seamlessly once landed in an Essay) -->
-  <article id="essay-reader-layer" aria-label="Article reader"></article>
-
-  <!-- Scrubbable Right-Edge Hairline Chapter Tick Rail -->
-  <aside id="chapter-rail" aria-label="Article sections"></aside>
-
-  <!-- Quiet Top-Left Brand Home Trigger + Clean Page Context -->
-  <header class="chrome-tl">
-    <button id="crumb-home" type="button" class="plain-btn campus-brand-btn font-mono-quiet view-transition-title" style="--title-view-transition-name: resume-title">
-      Hilmi Muktitama
-    </button>
-    <span id="crumb-title" class="campus-crumb font-mono-quiet"></span>
-  </header>
-
-  <!-- Quiet Top-Right Hairline Map (Pure visual dots) -->
-  <div class="chrome-tr" aria-label="Site floor map">
-    <svg
-      id="floor-map-svg"
-      class="floor-map-svg"
-      width="106"
-      height="82"
-      viewBox="0 0 106 82"
-      role="img"
-      aria-label="Interactive floor plan"
-    ></svg>
-  </div>
-
-  <!-- Quiet Always-Accessible Bottom-Left Wing Navigation + Reading Time Left -->
-  <div id="chrome-bl" class="chrome-bl">
-    <nav class="campus-nav" aria-label="Site sections">
-      <button type="button" class="plain-btn" data-nav-node="home" aria-pressed="true">Home</button>
-      <button type="button" class="plain-btn" data-nav-node="writing" aria-pressed="false">Writing</button>
-      <button type="button" class="plain-btn" data-nav-node="experiments" aria-pressed="false">Experiments</button>
-      <button type="button" class="plain-btn" data-nav-node="about" aria-pressed="false">About</button>
-    </nav>
-    <span id="ctx-scroll-hint" class="campus-hint font-mono-quiet"></span>
-  </div>
-
-  <!-- Quiet Bottom-Right Plain-Text Controls (Optical size stepper shown only in essays) -->
-  <nav class="chrome-br" aria-label="Stage controls">
-    <span id="reader-size-group" class="reader-size-group is-hidden" aria-label="Reading text size">
-      <button id="ctrl-size-down" type="button" class="plain-btn font-mono-quiet" aria-label="Smaller text">A−</button>
-      <button id="ctrl-size-up" type="button" class="plain-btn font-mono-quiet" aria-label="Larger text">A+</button>
-    </span>
-    <button id="ctrl-theme" type="button" class="plain-btn" aria-pressed="false">Paper</button>
-  </nav>
-
-  <!-- Semantic Crawler & Screen-Reader Fallback (Preserves full link graph & accessibility) -->
-  <section class="campus-sr-only" aria-labelledby="campus-sr-title">
+  <!-- Semantic Crawler & Screen-Reader Intro + Full Link Graph (first in reading order) -->
+  <section class="campus-sr-only" id="campus-intro" tabindex="-1" aria-labelledby="campus-sr-title">
     <h1 id="campus-sr-title">Good work happens between.</h1>
     <p>
       I'm Hilmi. I lead technical programs across platform, AI, and customer-data work in B2B SaaS and digital identity.
@@ -150,6 +100,81 @@ const structuredData = {
       ))}
     </ul>
   </section>
+
+  <div id="read-progress-bar" aria-hidden="true"></div>
+
+  <!-- A11Y-09: DOM twin of the canvas Writing view. Visually hidden (the WebGL
+       stage stays the only visible copy), but fully keyboard and AT operable
+       while Writing is the current view. The engine fills the list, keeps the
+       filter in step with the canvas in both directions, and only activates
+       this section on the Writing view at desktop widths. -->
+  <section id="writing-dom" class="writing-dom" aria-labelledby="writing-dom-title" hidden inert>
+    <h2 id="writing-dom-title">Writing</h2>
+    <p id="writing-dom-count">{writingArticleCount} articles.</p>
+    <div role="group" aria-label="Filter writing by topic">
+      {writingFilters.map((filter) => (
+        <button
+          type="button"
+          data-writing-filter={filter.key}
+          aria-pressed={filter.key === "all" ? "true" : "false"}
+        >{filter.label}</button>
+      ))}
+    </div>
+    <ul id="writing-dom-list"></ul>
+  </section>
+
+  <!-- Full-Viewport Single-World Growing Architectural Campus Floor (decorative: no AT-operable content) -->
+  <div id="stage-wrap" aria-hidden="true">
+    <canvas id="stage-canvas"></canvas>
+  </div>
+
+  <!-- Adaptive Native-DOM Editorial Layer for Mobile Phones (< 768px) -->
+  <div id="mobile-campus-layer" role="region" aria-label="Site content"></div>
+
+  <!-- Hybrid Native-DOM Book Reader (Activates seamlessly once landed in an Essay) -->
+  <article id="essay-reader-layer" aria-label="Article reader"></article>
+
+  <!-- Scrubbable Right-Edge Hairline Chapter Tick Rail -->
+  <aside id="chapter-rail" aria-label="Article sections" aria-hidden="true" inert></aside>
+
+  <!-- Quiet Top-Left Brand Home Trigger + Clean Page Context -->
+  <header class="chrome-tl">
+    <button id="crumb-home" type="button" class="plain-btn campus-brand-btn font-mono-quiet view-transition-title" aria-label="Hilmi Muktitama, home" style="--title-view-transition-name: resume-title">
+      Hilmi Muktitama
+    </button>
+    <span id="crumb-title" class="campus-crumb font-mono-quiet"></span>
+  </header>
+
+  <!-- Quiet Top-Right Hairline Map (Pure visual dots) -->
+  <nav class="chrome-tr" aria-label="Site map">
+    <svg
+      id="floor-map-svg"
+      class="floor-map-svg"
+      width="106"
+      height="82"
+      viewBox="0 0 106 82"
+    ></svg>
+  </nav>
+
+  <!-- Quiet Always-Accessible Bottom-Left Wing Navigation + Reading Time Left -->
+  <div id="chrome-bl" class="chrome-bl">
+    <nav class="campus-nav" aria-label="Site sections">
+      <button type="button" class="plain-btn" data-nav-node="home" aria-current="page">Home</button>
+      <button type="button" class="plain-btn" data-nav-node="writing">Writing</button>
+      <button type="button" class="plain-btn" data-nav-node="experiments">Experiments</button>
+      <button type="button" class="plain-btn" data-nav-node="about">About</button>
+    </nav>
+    <span id="ctx-scroll-hint" class="campus-hint font-mono-quiet"></span>
+  </div>
+
+  <!-- Quiet Bottom-Right Plain-Text Controls (Optical size stepper shown only in essays) -->
+  <nav class="chrome-br" aria-label="Stage controls">
+    <span id="reader-size-group" class="reader-size-group is-hidden" role="group" aria-label="Reading text size">
+      <button id="ctrl-size-down" type="button" class="plain-btn font-mono-quiet" aria-label="Smaller text, A−">A−</button>
+      <button id="ctrl-size-up" type="button" class="plain-btn font-mono-quiet" aria-label="Larger text, A+">A+</button>
+    </span>
+    <button id="ctrl-theme" type="button" class="plain-btn" aria-label="Theme: Light. Change to Paper.">Paper</button>
+  </nav>
 
   {readerArticles.map(({ slug, Content }) => <template id={`reader-${slug}`}><Content /></template>)}
   {readerProjects.map(({ slug, Content }) => <template id={`reader-${slug}`}><Content /></template>)}

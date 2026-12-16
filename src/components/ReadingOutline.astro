@@ -20,7 +20,7 @@ const idPrefix = "reading-outline";
 ---
 
 {showOutline && (
-  <aside class="reading-outline" aria-label={label}>
+  <div class="reading-outline">
     <nav class="reading-outline-desktop" aria-label={label}>
       <p class="reading-outline-label" id={`${idPrefix}-desktop-label`}>{label}</p>
       <ol>
@@ -48,7 +48,7 @@ const idPrefix = "reading-outline";
         </nav>
       </div>
     </details>
-  </aside>
+  </div>
 )}
 
 <script is:inline>
@@ -56,10 +56,24 @@ const idPrefix = "reading-outline";
     const duration = 220;
     const easing = "cubic-bezier(0.22, 1, 0.36, 1)";
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const compactQuery = window.matchMedia("(max-width: 900px)");
+    const desktopOutlines = Array.from(document.querySelectorAll(".reading-outline-desktop"));
     const detailsElements = Array.from(document.querySelectorAll(".reading-outline-mobile"));
     const activeAnimations = new Map();
 
     if (detailsElements.length === 0) return;
+
+    const syncOutlineVisibility = () => {
+      desktopOutlines.forEach((outline) => {
+        outline.hidden = compactQuery.matches;
+      });
+      detailsElements.forEach((details) => {
+        details.hidden = !compactQuery.matches;
+      });
+    };
+
+    syncOutlineVisibility();
+    compactQuery.addEventListener("change", syncOutlineVisibility);
 
     const panelFor = (details) => details.querySelector(".reading-outline-panel");
 
@@ -205,6 +219,7 @@ const idPrefix = "reading-outline";
 
 <style>
   .reading-outline { position: sticky; top: 2rem; align-self: start; color: var(--muted); font-size: 0.9rem; }
+  .reading-outline [hidden] { display: none; }
   .reading-outline-label { color: var(--accent); font-size: 0.75rem; line-height: 1.5; font-weight: 650; letter-spacing: 0.11em; text-transform: uppercase; }
   .reading-outline ol { display: grid; gap: 0.65rem; margin-top: 0.9rem; padding: 0; list-style: none; }
   .reading-outline li.list-depth { padding-left: 0.8rem; font-size: 0.85rem; }

@@ -139,6 +139,7 @@ import { CONTACT_EMAIL } from "../lib/resume";
   let resetTimer: number | undefined;
   let feedbackTimer: number | undefined;
   let feedbackFrame: number | undefined;
+  let copyInFlight = false;
 
   const cancelVisualTimers = () => {
     if (resetTimer !== undefined) window.clearTimeout(resetTimer);
@@ -156,6 +157,7 @@ import { CONTACT_EMAIL } from "../lib/resume";
     copyButton?.removeAttribute("data-copy-feedback");
     if (copyIcon) copyIcon.className = "ph ph-copy";
     if (copyLabel) copyLabel.textContent = "Copy email";
+    if (copyStatus) copyStatus.textContent = "";
   };
 
   const showCopiedVisual = (pointerActivated: boolean) => {
@@ -194,11 +196,13 @@ import { CONTACT_EMAIL } from "../lib/resume";
   };
 
   copyButton?.addEventListener("click", async (event) => {
+    if (copyInFlight) return;
     const email = copyButton.dataset.copyEmail;
     if (!email || !copyStatus) return;
 
     resetCopyVisual();
-    copyButton.disabled = true;
+    copyInFlight = true;
+    copyButton.setAttribute("aria-disabled", "true");
     let copied = false;
     let manuallySelected = false;
     try {
@@ -211,7 +215,8 @@ import { CONTACT_EMAIL } from "../lib/resume";
     } catch {
       manuallySelected = selectEmailForManualCopy();
     } finally {
-      copyButton.disabled = false;
+      copyInFlight = false;
+      copyButton.removeAttribute("aria-disabled");
     }
 
     copyStatus.textContent = copied

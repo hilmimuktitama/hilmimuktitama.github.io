@@ -4,7 +4,6 @@ description: "The whole project lives in one paragraph. Bold works today. A zero
 source: "github"
 status: "public"
 repoUrl: "https://github.com/hilmimuktitama/so-far"
-language: "JavaScript"
 updatedDate: 2026-12-24
 featured: false
 order: 2
@@ -18,7 +17,7 @@ kind: "flagship"
 glance:
   problem: "Large epics in Jira or Linear track ticket movement, not what a user can actually do today, while plain AI summaries guess progress without showing what was skipped."
   myRole: "Designed the four-layer architecture, deterministic progress engine, strict checker, and customizable taste engine as a zero-dependency Node 22 agent skill."
-  whatChanged: "An AI reads the tracker and writes one colleague-voiced paragraph, while deterministic JavaScript decides which sentences turn bold, red, or amber and verifies every ticket and quote."
+  whatChanged: "An AI reads the tracker and writes one colleague-voiced paragraph, while deterministic code decides which sentences turn bold, red, or amber and verifies every ticket and quote."
   evidenceAvailable: "51 passing automated tests, reproducible snapshots from two public Apache Kafka Jira epics (KAFKA-14094 and Cluster Mirroring) plus an illustrative checkout project, and 9 working taste examples."
   evaluationBoundary: "Neither Kafka story was reviewed by a Kafka maintainer. AI reader tests caught visual ambiguities, but 60-second human comprehension and two-week live team replacement of status updates are not proven yet."
 ---
@@ -40,7 +39,7 @@ glance:
 
 - **Tracker owns the facts (`tickets.json`):** Read-only. `so-far` never creates, edits, moves, or comments on tickets.
 - **AI owns the meaning (`story.json`):** Writes the user-facing sentences and maps which tickets make each promise true, but is forbidden from writing a status field. The checker rejects one.
-- **Code owns the truth (`lens.mjs`):** Pure JavaScript computes each sentence's state on any date. Groundwork never makes a sentence bold, closed does not mean released, every ticket and design heading must be accounted for, and ticket quotes are checked word for word.
+- **Code owns the truth (`lens.mjs`):** Deterministic code computes each sentence's state on any date. Groundwork never makes a sentence bold, closed does not mean released, every ticket and design heading must be accounted for, and ticket quotes are checked word for word.
 - **Person owns the look (`taste.json`):** Simple tastes adjust typography and palette with automatic contrast checks. Wild tastes can change everything on the page (CSS, symbols, 3D WebGL, sound) inside a sealed frame that keeps the AI-mistakes notice and a one-click return to the plain page out of reach.
 
 ## Try Live Demos

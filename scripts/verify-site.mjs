@@ -336,7 +336,10 @@ const htmlPages = walkHtmlFiles(distRoot).map((filePath) => ({
 const verificationPages = htmlPages.filter((page) =>
   /^google-site-verification:\s*google[\w-]+\.html\s*$/i.test(page.html.trim())
 );
-const sitePages = htmlPages.filter((page) => !verificationPages.includes(page));
+const standaloneDemoPages = htmlPages.filter((page) => page.route.startsWith("/demos/"));
+const sitePages = htmlPages.filter(
+  (page) => !verificationPages.includes(page) && !standaloneDemoPages.includes(page)
+);
 // Release builds must not contain local design studies or verification artifacts.
 for (const directory of ['lab', 'motion', 'docs', 'test-results', 'playwright-report', '.git']) {
   check(!existsSync(join(distRoot, directory)), `production excludes ${directory}`);

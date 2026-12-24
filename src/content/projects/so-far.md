@@ -43,6 +43,15 @@ glance:
 - **Code owns the truth (`lens.mjs`):** Pure JavaScript computes each sentence's state on any date. Groundwork never makes a sentence bold, closed does not mean released, every ticket and design heading must be accounted for, and ticket quotes are checked word for word.
 - **Person owns the look (`taste.json`):** Simple tastes adjust typography and palette with automatic contrast checks. Wild tastes can change everything on the page (CSS, symbols, 3D WebGL, sound) inside a sealed frame that keeps the AI-mistakes notice and a one-click return to the plain page out of reach.
 
+## Try Live Demos
+
+Click any sentence in these interactive examples (same illustrative checkout story, four different looks, opening in a new tab):
+
+- <a href="/demos/so-far/checkout.html" target="_blank" rel="noopener noreferrer">Plain default</a>: system font, bold vs. light, red blocker, amber risk, and in-place layers
+- <a href="/demos/so-far/kana.html" target="_blank" rel="noopener noreferrer">Kana</a>: unfinished sentences in Japanese characters that flip to English in 3D on hover
+- <a href="/demos/so-far/balloons.html" target="_blank" rel="noopener noreferrer">Balloons</a>: 3D balloons that inflate as work progresses and float when usable
+- <a href="/demos/so-far/city.html" target="_blank" rel="noopener noreferrer">City</a>: 3D city at night where letters light up as sentences become usable
+
 ## Install & Run
 
 Packaged as a single zero-dependency skill (`skills/so-far/`) requiring only Node 22+:

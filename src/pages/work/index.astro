@@ -28,7 +28,6 @@ const formatDate = (date: Date) =>
             <header class="project-index-title work-entry-header">
               {project.data.updatedDate && <p class="item-meta"><time datetime={project.data.updatedDate.toISOString()}>{formatDate(project.data.updatedDate)}</time></p>}
               <h2 class="view-transition-title" style={`--title-view-transition-name: experiment-title-${getEntrySlug(project)}`}><a href={withBase(`/work/${getEntrySlug(project)}/`)}>{project.data.title}</a></h2>
-              {project.data.language && <div class="tag-row"><span class="tag">{project.data.language}</span></div>}
             </header>
             <div class="work-entry-body">
               <p class="project-desc">{project.data.description}</p>

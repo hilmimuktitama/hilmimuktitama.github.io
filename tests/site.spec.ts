@@ -10,7 +10,8 @@ const standaloneRoutes = [
   "/work/",
   "/work/herdr-app-jira-peek/",
   "/resume/",
-  "/contact/"
+  "/contact/",
+  "/privacy/ui-health/"
 ] as const;
 
 type CampusEssay = { slug: string; title: string; headingCount: number };

@@ -68,6 +68,7 @@ async function getSitemapPages() {
     { path: "/contact/" },
     { path: "/articles/" },
     { path: "/work/" },
+    { path: "/privacy/ui-health/", lastmod: "2026-12-25" },
     ...articles.map((article) => ({
       path: `/articles/${getEntrySlug(article)}/`,
       lastmod: toIsoDate(article.data.updatedDate ?? article.data.pubDate)

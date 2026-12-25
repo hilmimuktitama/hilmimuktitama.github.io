@@ -1,0 +1,25 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { Content } from "../../data/ui-health-privacy.md";
+
+const updated = new Date("2026-12-25T00:00:00+07:00");
+---
+
+<BaseLayout
+  title="UI Health privacy policy"
+  description="How the UI Health Chrome extension handles page data, local storage and optional lookups."
+>
+  <article class="reading-page" aria-labelledby="privacy-title">
+    <header class="reading-header">
+      <h1 id="privacy-title">UI Health privacy policy</h1>
+      <div class="reading-meta">
+        <span>Last updated <time datetime="2026-12-25">{updated.toLocaleDateString("en", { dateStyle: "long", timeZone: "Asia/Jakarta" })}</time></span>
+      </div>
+    </header>
+    <div class="reading-layout">
+      <div class="prose">
+        <Content />
+      </div>
+    </div>
+  </article>
+</BaseLayout>

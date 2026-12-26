@@ -319,6 +319,12 @@ img { display: block; max-width: 100%; height: auto; }
 .prose .table-scroll:focus-visible { outline: 2px solid var(--focus); outline-offset: 5px; }
 .prose th, .prose td { padding: 0.8rem; border-bottom: 1px solid var(--rule); text-align: left; vertical-align: top; min-width: 8rem; }
 .prose th { font-family: var(--mono); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+@media (max-width: 450px) {
+  .project-detail-content #one-prompt-benchmark ~ .table-scroll :is(th, td) {
+    min-width: 0;
+    padding-inline: 0.4rem;
+  }
+}
 .prose hr { margin: 3rem 0; border: 0; border-top: 1px solid var(--rule); }
 .prose .footnotes { margin-top: 4rem; padding-top: 1rem; border-top: 1px solid var(--rule); font-size: 0.875rem; line-height: 1.7; color: var(--ink-soft); }
 .prose .footnotes li { scroll-margin-top: 2rem; }

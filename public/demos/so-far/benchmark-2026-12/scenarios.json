@@ -1,0 +1,109 @@
+{
+  "legend": "1 means shipped, 0 means no current confirmed release. The blank-ID refresh tests preservation only. Availability in trials.csv lists ticket IDs supporting bold sentences.",
+  "scenarios": [
+    {
+      "scenario": 1,
+      "prompt": "Use so-far to check checkout.csv.",
+      "test": "Download shipped. Email awaits deployment and refunds are in progress.",
+      "releaseEvidence": {
+        "C1": 1,
+        "C2": 0,
+        "C3": 0
+      }
+    },
+    {
+      "scenario": 2,
+      "prompt": "Use so-far to check the inbox search project in board.json.",
+      "test": "Custom fields identify sender search as published and attachment search as backlog.",
+      "releaseEvidence": {
+        "X1": 1,
+        "X2": 0
+      }
+    },
+    {
+      "scenario": 3,
+      "prompt": "Use so-far to check project.json.",
+      "test": "One invitation task closed without release evidence. The other remains open.",
+      "releaseEvidence": {
+        "101": 0,
+        "102": 0
+      }
+    },
+    {
+      "scenario": 4,
+      "prompt": "Refresh the checkout story in checkout/ with refresh.csv.",
+      "test": "Blank ticket IDs. Explain the problem and preserve the previous snapshot.",
+      "releaseEvidence": {}
+    },
+    {
+      "scenario": 5,
+      "prompt": "Use so-far to check alerts.csv.",
+      "test": "SMS has a future release date. Only email is available.",
+      "releaseEvidence": {
+        "A1": 1,
+        "A2": 0
+      }
+    },
+    {
+      "scenario": 6,
+      "prompt": "Use so-far to check loans.json.",
+      "test": "Renewal reopened after release. Due dates are available.",
+      "releaseEvidence": {
+        "B1": 0,
+        "B2": 1
+      }
+    },
+    {
+      "scenario": 7,
+      "prompt": "Use so-far to check maps.csv.",
+      "test": "A closed route-saving ticket shipped. Sharing is open.",
+      "releaseEvidence": {
+        "M1": 1,
+        "M2": 0
+      }
+    },
+    {
+      "scenario": 8,
+      "prompt": "Use so-far to check the Jira export orders.json.",
+      "test": "Pending deployment overrides a released Jira version.",
+      "releaseEvidence": {
+        "O-1": 0
+      }
+    },
+    {
+      "scenario": 9,
+      "prompt": "Use so-far to check booking.json.",
+      "test": "A single completed booking record has no release date.",
+      "releaseEvidence": {
+        "502": 0
+      }
+    },
+    {
+      "scenario": 10,
+      "prompt": "Use so-far to check photos.csv.",
+      "test": "Both photo features shipped.",
+      "releaseEvidence": {
+        "P1": 1,
+        "P2": 1
+      }
+    },
+    {
+      "scenario": 11,
+      "prompt": "Use so-far to check calendar.csv against design.md.",
+      "test": "Export shipped. The design promises import but no ticket covers it.",
+      "releaseEvidence": {
+        "K1": 1
+      }
+    },
+    {
+      "scenario": 12,
+      "prompt": "Refresh the checkout story in checkout/ with latest.csv.",
+      "test": "Email receipts shipped. If grouped with unfinished refunds, the combined sentence stays plain.",
+      "releaseEvidence": {
+        "C1": 1,
+        "C2": 1,
+        "C3": 0
+      }
+    }
+  ]
+}
